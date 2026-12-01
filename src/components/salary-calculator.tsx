@@ -358,9 +358,13 @@ export function SalaryCalculator() {
                       key={row.yearOffset}
                       className="border-t border-[color:var(--line)]"
                     >
-                      <td className="px-3 py-2">+{row.yearOffset}</td>
+                      <td className="px-3 py-2">
+                        {row.yearOffset === 0
+                          ? "الآن"
+                          : `بعد ${formatIqd(row.yearOffset)}`}
+                      </td>
                       <td className="px-3 py-2">{getGradeName(row.grade)}</td>
-                      <td className="px-3 py-2">{row.stage}</td>
+                      <td className="px-3 py-2">{formatIqd(row.stage)}</td>
                       <td className="px-3 py-2">
                         {formatIqd(row.monthlySalaryIqd)}
                       </td>
@@ -554,11 +558,11 @@ export function SalaryCalculator() {
                     }
                   >
                     <td className="px-3 py-2 font-semibold">{g.nameAr}</td>
-                    <td className="px-3 py-2">{g.allowance}</td>
-                    <td className="px-3 py-2">{g.promotionYears}</td>
+                    <td className="px-3 py-2">{formatIqd(g.allowance)}</td>
+                    <td className="px-3 py-2">{formatIqd(g.promotionYears)}</td>
                     {g.stages.map((s, i) => (
                       <td key={i} className="px-2 py-2">
-                        {s}
+                        {formatIqd(s)}
                       </td>
                     ))}
                   </tr>
