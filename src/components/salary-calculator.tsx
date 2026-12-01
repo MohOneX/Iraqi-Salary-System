@@ -164,7 +164,7 @@ function ChoiceGrid<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="relative z-20 space-y-3">
       <Label className="text-base">{label}</Label>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {options.map((opt) => {
@@ -173,8 +173,13 @@ function ChoiceGrid<T extends string>({
             <button
               key={opt.id}
               type="button"
+              aria-pressed={active}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onChange(opt.id);
+              }}
               onClick={() => onChange(opt.id)}
-              className={`rounded-xl border px-3 py-3 text-right text-sm font-semibold transition ${
+              className={`pointer-events-auto relative z-20 cursor-pointer touch-manipulation rounded-xl border px-3 py-3 text-right text-sm font-semibold transition ${
                 active
                   ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white"
                   : "border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:border-[color:var(--leaf)]"
@@ -362,7 +367,7 @@ export function SalaryCalculator() {
   const ministry = MINISTRIES.find((m) => m.id === ministryId)!;
 
   return (
-    <div className="space-y-10">
+    <div className="relative z-20 space-y-10 pointer-events-auto">
       <section className="reveal-up rounded-[1.75rem] border border-[color:var(--line)] bg-white/75 p-5 shadow-[0_20px_60px_rgba(20,40,30,0.08)] backdrop-blur-md sm:p-8">
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <Badge className="bg-[color:var(--leaf)] text-white hover:bg-[color:var(--leaf)]">
@@ -373,37 +378,45 @@ export function SalaryCalculator() {
           </h2>
         </div>
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-2">
-          <Button
+        <div className="relative z-20 mb-6 grid gap-3 sm:grid-cols-2">
+          <button
             type="button"
-            className={`h-auto rounded-xl py-4 text-base ${
-              entryMode === "appointment"
-                ? "bg-[color:var(--leaf)] hover:bg-[color:var(--leaf)]"
-                : "border border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:bg-white"
-            }`}
-            variant={entryMode === "appointment" ? "default" : "outline"}
+            aria-pressed={entryMode === "appointment"}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setEntryMode("appointment");
+            }}
             onClick={() => setEntryMode("appointment")}
+            className={`pointer-events-auto cursor-pointer touch-manipulation rounded-xl px-4 py-4 text-base font-semibold transition ${
+              entryMode === "appointment"
+                ? "bg-[color:var(--leaf)] text-white"
+                : "border border-[color:var(--line)] bg-white text-[color:var(--ink)]"
+            }`}
           >
             من تاريخ التعيين والشهادة
             <span className="mt-1 block text-xs font-normal opacity-90">
               التطبيق يحسب درجتك وراتبك الآن
             </span>
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            className={`h-auto rounded-xl py-4 text-base ${
-              entryMode === "manual"
-                ? "bg-[color:var(--leaf)] hover:bg-[color:var(--leaf)]"
-                : "border border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:bg-white"
-            }`}
-            variant={entryMode === "manual" ? "default" : "outline"}
+            aria-pressed={entryMode === "manual"}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setEntryMode("manual");
+            }}
             onClick={() => setEntryMode("manual")}
+            className={`pointer-events-auto cursor-pointer touch-manipulation rounded-xl px-4 py-4 text-base font-semibold transition ${
+              entryMode === "manual"
+                ? "bg-[color:var(--leaf)] text-white"
+                : "border border-[color:var(--line)] bg-white text-[color:var(--ink)]"
+            }`}
           >
             أعرف درجتي ومرتبتي
             <span className="mt-1 block text-xs font-normal opacity-90">
               أدخلها يدوياً من أمر التعيين
             </span>
-          </Button>
+          </button>
         </div>
 
         <div className="space-y-6">
@@ -509,15 +522,20 @@ export function SalaryCalculator() {
             <>
               <div className="space-y-3">
                 <Label className="text-base">اضغط على درجتك الوظيفية</Label>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <div className="relative z-20 grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {SALARY_SCALE.map((g) => {
                     const active = grade === g.id;
                     return (
                       <button
                         key={g.id}
                         type="button"
+                        aria-pressed={active}
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setGrade(g.id);
+                        }}
                         onClick={() => setGrade(g.id)}
-                        className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
+                        className={`pointer-events-auto cursor-pointer touch-manipulation rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                           active
                             ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white shadow-md"
                             : "border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:border-[color:var(--leaf)]"

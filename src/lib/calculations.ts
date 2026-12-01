@@ -51,8 +51,10 @@ export function getNominalSalary(grade: GradeId, stage: number): number {
 }
 
 export function formatIqd(amount: number): string {
+  // Use latin digits so SSR and the browser always match (avoids dead UI after hydration errors).
   return new Intl.NumberFormat("ar-IQ", {
     maximumFractionDigits: 0,
+    numberingSystem: "latn",
   }).format(Math.round(amount));
 }
 
