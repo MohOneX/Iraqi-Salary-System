@@ -59,6 +59,39 @@ export function buildDateString(
   return `${y}-${m}-${d}`;
 }
 
+export function ageFromBirthDate(
+  birthDateStr: string,
+  asOf?: Date,
+): { valid: boolean; age: number; error?: string } {
+  const birth = parseYmd(birthDateStr);
+  if (!birth) {
+    return {
+      valid: false,
+      age: 0,
+      error: "أدخل تاريخ ميلاد صحيح (يوم / شهر / سنة).",
+    };
+  }
+  if (!asOf) {
+    return { valid: false, age: 0 };
+  }
+  if (birth > asOf) {
+    return {
+      valid: false,
+      age: 0,
+      error: "تاريخ الميلاد لا يمكن أن يكون في المستقبل.",
+    };
+  }
+  const age = completedYearsBetween(birth, asOf);
+  if (age < 16) {
+    return {
+      valid: false,
+      age,
+      error: "العمر المحسوب أقل من المعتاد للتعيين. تحقق من تاريخ الميلاد.",
+    };
+  }
+  return { valid: true, age };
+}
+
 /**
  * يحسب الدرجة والمرتبة الحالية تقديراً من:
  * - تاريخ التعيين

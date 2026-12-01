@@ -38,6 +38,7 @@ import {
   yearsUntilMandatoryRetirement,
 } from "@/lib/calculations";
 import {
+  ageFromBirthDate,
   buildDateString,
   resolveFromAppointment,
 } from "@/lib/career-from-appointment";
@@ -200,12 +201,14 @@ export function SalaryCalculator() {
   const [stage, setStage] = useState(1);
   const [yearsInGrade, setYearsInGrade] = useState(0);
   const [totalService, setTotalService] = useState(5);
-  const [age, setAge] = useState(30);
   const [certificateId, setCertificateId] =
     useState<CertificateId>("bachelor");
   const [hireYear, setHireYear] = useState(2018);
   const [hireMonth, setHireMonth] = useState(1);
   const [hireDay, setHireDay] = useState(1);
+  const [birthYear, setBirthYear] = useState(1994);
+  const [birthMonth, setBirthMonth] = useState(6);
+  const [birthDay, setBirthDay] = useState(15);
   const [ministryId, setMinistryId] = useState<MinistryId>("general");
   const [positionId, setPositionId] = useState<PositionId>("none");
   const [geoId, setGeoId] = useState<GeoId>("governorate");
@@ -226,6 +229,13 @@ export function SalaryCalculator() {
   }, []);
 
   const hireDateStr = buildDateString(hireYear, hireMonth, hireDay);
+  const birthDateStr = buildDateString(birthYear, birthMonth, birthDay);
+
+  const birthAge = useMemo(
+    () => ageFromBirthDate(birthDateStr, asOf ?? undefined),
+    [birthDateStr, asOf],
+  );
+  const age = birthAge.valid ? birthAge.age : 30;
 
   const appointment = useMemo(
     () =>
@@ -579,14 +589,100 @@ export function SalaryCalculator() {
             </>
           )}
 
-          <NumberStepper
-            label="عمرك الحالي"
-            value={age}
-            min={18}
-            max={70}
-            onChange={setAge}
-            suffix="سنة"
-          />
+          <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--sand)]/80 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-base">تاريخ الميلاد</Label>
+              <span className="rounded-full bg-[color:var(--leaf-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--leaf)]">
+                العمر: {birthAge.valid ? `${formatIqd(age)} سنة` : "—"}
+              </span>
+            </div>
+            <p className="text-sm text-[color:var(--ink-soft)]">
+              اكتب يوم وشهر وسنة الميلاد، أو استخدم التقويم — يُحسب عمرك تلقائياً.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div>
+                <Label className="text-xs" htmlFor="birth-day">
+                  اليوم
+                </Label>
+                <Input
+                  id="birth-day"
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={birthDay}
+                  onChange={(e) =>
+                    setBirthDay(
+                      Math.min(31, Math.max(1, Number(e.target.value) || 1)),
+                    )
+                  }
+                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                />
+              </div>
+              <div>
+                <Label className="text-xs" htmlFor="birth-month">
+                  الشهر
+                </Label>
+                <Input
+                  id="birth-month"
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={birthMonth}
+                  onChange={(e) =>
+                    setBirthMonth(
+                      Math.min(12, Math.max(1, Number(e.target.value) || 1)),
+                    )
+                  }
+                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                />
+              </div>
+              <div>
+                <Label className="text-xs" htmlFor="birth-year">
+                  السنة
+                </Label>
+                <Input
+                  id="birth-year"
+                  type="number"
+                  min={1940}
+                  max={2100}
+                  value={birthYear}
+                  onChange={(e) =>
+                    setBirthYear(
+                      Math.min(
+                        2100,
+                        Math.max(1940, Number(e.target.value) || 1990),
+                      ),
+                    )
+                  }
+                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                />
+              </div>
+              <div>
+                <Label className="text-xs" htmlFor="birth-calendar">
+                  أو من التقويم
+                </Label>
+                <Input
+                  id="birth-calendar"
+                  type="date"
+                  value={birthDateStr}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!v) return;
+                    const [y, m, d] = v.split("-").map(Number);
+                    if (y) setBirthYear(y);
+                    if (m) setBirthMonth(m);
+                    if (d) setBirthDay(d);
+                  }}
+                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                />
+              </div>
+            </div>
+            {birthAge.error ? (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                {birthAge.error}
+              </div>
+            ) : null}
+          </div>
         </div>
       </section>
 
