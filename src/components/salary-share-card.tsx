@@ -9,9 +9,9 @@ import type { DeductionResult } from "@/lib/deductions";
 import type { GradeId } from "@/lib/salary-data";
 
 function nodeAccent(kind: TimelineNode["kind"]) {
-  if (kind === "current") return "var(--leaf)";
-  if (kind === "allowance") return "var(--river)";
-  return "var(--gold)";
+  if (kind === "current") return "#0f5c45";
+  if (kind === "allowance") return "#1f6f8b";
+  return "#c4a35a";
 }
 
 function TimelineGraphic({
@@ -28,7 +28,7 @@ function TimelineGraphic({
           مسار الدرجة والمرتبة
         </p>
         <span className="text-xs text-[color:var(--ink-soft)]">
-          من وضعك الحالي
+          خط زمني من وضعك الحالي
         </span>
       </div>
 
@@ -40,48 +40,92 @@ function TimelineGraphic({
         </p>
       ) : null}
 
-      <div className="relative">
+      <ol className="relative m-0 list-none space-y-0 p-0">
+        {/* سكة الخط الزمني */}
         <div
-          className="pointer-events-none absolute top-5 bottom-5 w-px bg-[color:var(--line)]"
-          style={{ insetInlineStart: "0.95rem" }}
+          className="pointer-events-none absolute top-5 bottom-5 w-1 rounded-full"
+          style={{
+            insetInlineStart: "1.15rem",
+            background:
+              "linear-gradient(180deg, #0f5c45 0%, #1f6f8b 48%, #c4a35a 100%)",
+            opacity: 0.55,
+          }}
           aria-hidden
         />
-        <ol className="space-y-4">
-          {nodes.map((node, index) => (
-            <li key={node.id} className="relative flex gap-3">
-              <div
-                className="relative z-10 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm"
-                style={{ background: nodeAccent(node.kind) }}
-              >
-                {index + 1}
-              </div>
-              <div className="min-w-0 flex-1 rounded-2xl border border-[color:var(--line)] bg-white px-3 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-[color:var(--ink)]">
-                    {node.title}
+
+        {nodes.map((node, index) => {
+          const accent = nodeAccent(node.kind);
+          const next = nodes[index + 1];
+          return (
+            <li key={node.id} className="relative">
+              <div className="relative flex items-stretch gap-3">
+                <div className="relative z-10 flex w-10 shrink-0 flex-col items-center">
+                  <div
+                    className="mt-1 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_8px_18px_rgba(15,92,69,0.22)] ring-4 ring-white"
+                    style={{ background: accent }}
+                  >
+                    {index + 1}
+                  </div>
+                </div>
+
+                <div
+                  className="min-w-0 flex-1 rounded-2xl border bg-white px-3 py-3 shadow-[0_8px_22px_rgba(22,48,40,0.06)]"
+                  style={{
+                    borderColor: `${accent}55`,
+                    boxShadow: `0 10px 24px ${accent}18`,
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold" style={{ color: accent }}>
+                      {node.title}
+                    </p>
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+                      style={{ background: accent }}
+                    >
+                      {node.whenLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-base font-semibold tracking-tight text-[color:var(--ink)]">
+                    الدرجة {getGradeName(node.grade)} — المرتبة{" "}
+                    {formatIqd(node.stage)}
                   </p>
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  <p className="mt-1 text-xs text-[color:var(--ink-soft)]">
+                    راتب اسمي تقديري: {formatIqd(node.nominalIqd)} دينار
+                  </p>
+                </div>
+              </div>
+
+              {next ? (
+                <div className="relative flex items-center gap-3 py-3">
+                  <div className="relative z-10 flex w-10 shrink-0 justify-center">
+                    <div
+                      className="flex h-7 w-7 items-center justify-center rounded-full border-2 bg-white text-[10px] font-bold"
+                      style={{
+                        borderColor: nodeAccent(next.kind),
+                        color: nodeAccent(next.kind),
+                      }}
+                      aria-hidden
+                    >
+                      ↓
+                    </div>
+                  </div>
+                  <div
+                    className="min-w-0 flex-1 rounded-xl border border-dashed px-3 py-2 text-center text-xs font-semibold"
                     style={{
-                      background: `color-mix(in srgb, ${nodeAccent(node.kind)} 16%, white)`,
-                      color: nodeAccent(node.kind),
+                      borderColor: `${nodeAccent(next.kind)}66`,
+                      background: `${nodeAccent(next.kind)}12`,
+                      color: nodeAccent(next.kind),
                     }}
                   >
-                    {node.whenLabel}
-                  </span>
+                    ثم {next.whenLabel} → {next.title}
+                  </div>
                 </div>
-                <p className="mt-1 text-base font-semibold tracking-tight text-[color:var(--ink)]">
-                  الدرجة {getGradeName(node.grade)} — المرتبة{" "}
-                  {formatIqd(node.stage)}
-                </p>
-                <p className="mt-1 text-xs text-[color:var(--ink-soft)]">
-                  راتب اسمي تقديري: {formatIqd(node.nominalIqd)} دينار
-                </p>
-              </div>
+              ) : null}
             </li>
-          ))}
-        </ol>
-      </div>
+          );
+        })}
+      </ol>
     </div>
   );
 }
