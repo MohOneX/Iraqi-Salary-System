@@ -103,6 +103,8 @@ export function resolveFromAppointment(options: {
   certificateId: CertificateId;
   age: number;
   asOf?: Date;
+  /** أشهر القدم من كتب الشكر (تسرّع العلاوة والترفيع) */
+  thanksMonths?: number;
 }): AppointmentResult {
   const notes: string[] = [];
   const hireDate = parseYmd(options.hireDateStr);
@@ -170,6 +172,9 @@ export function resolveFromAppointment(options: {
   }
 
   const yearsOfService = completedYearsBetween(hireDate, asOf);
+  const thanksMonths = Math.max(0, options.thanksMonths ?? 0);
+  const thanksYears = Math.floor(thanksMonths / 12);
+  const advancementYears = yearsOfService + thanksYears;
 
   const start: EmployeeState = {
     grade: cert.startGrade as GradeId,
@@ -179,7 +184,7 @@ export function resolveFromAppointment(options: {
     age: Math.max(18, options.age - yearsOfService),
   };
 
-  const path = projectCareer(start, yearsOfService);
+  const path = projectCareer(start, advancementYears);
   const end = path[path.length - 1]!;
 
   // تقدير سنوات الخدمة داخل الدرجة الحالية من أحداث الترفيع
@@ -193,7 +198,8 @@ export function resolveFromAppointment(options: {
     grade: end.grade,
     stage: end.stage,
     yearsInGrade: yearsInCurrentGrade,
-    totalServiceYears: end.totalServiceYears,
+    // الخدمة التقاعدية تبقى بالسنوات الفعلية دون قدم كتب الشكر
+    totalServiceYears: yearsOfService,
     age: options.age,
   };
 
@@ -203,6 +209,11 @@ export function resolveFromAppointment(options: {
   notes.push(
     `سنوات الخدمة المكتملة حتى اليوم: ${formatIqd(yearsOfService)} سنة (تقديري بالعلاوة والترفيع عند الاستحقاق).`,
   );
+  if (thanksYears > 0) {
+    notes.push(
+      `كتب الشكر أضافت قدماً يعادل ${formatIqd(thanksYears)} سنة (${formatIqd(thanksMonths)} شهراً) لتسريع العلاوة والترفيع.`,
+    );
+  }
   notes.push(
     "الترفيع الفعلي يحتاج درجة شاغرة وموافقة الدائرة، لذلك قد تختلف درجتك الحقيقية قليلاً.",
   );

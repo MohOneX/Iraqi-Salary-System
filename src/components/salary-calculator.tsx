@@ -42,6 +42,7 @@ import {
   buildDateString,
   resolveFromAppointment,
 } from "@/lib/career-from-appointment";
+import { calculateThanksAcceleration } from "@/lib/thanks-letters";
 import {
   EARLY_RETIRE_AGE,
   EARLY_RETIRE_SERVICE,
@@ -209,6 +210,8 @@ export function SalaryCalculator() {
   const [birthYear, setBirthYear] = useState(1994);
   const [birthMonth, setBirthMonth] = useState(6);
   const [birthDay, setBirthDay] = useState(15);
+  const [pmThanks, setPmThanks] = useState(0);
+  const [ministerThanks, setMinisterThanks] = useState(0);
   const [ministryId, setMinistryId] = useState<MinistryId>("general");
   const [positionId, setPositionId] = useState<PositionId>("none");
   const [geoId, setGeoId] = useState<GeoId>("governorate");
@@ -237,6 +240,16 @@ export function SalaryCalculator() {
   );
   const age = birthAge.valid ? birthAge.age : 30;
 
+  const thanksPreview = useMemo(
+    () =>
+      calculateThanksAcceleration({
+        pmLetters: pmThanks,
+        ministerLetters: ministerThanks,
+        serviceYears: Math.max(totalService, 1),
+      }),
+    [pmThanks, ministerThanks, totalService],
+  );
+
   const appointment = useMemo(
     () =>
       resolveFromAppointment({
@@ -244,8 +257,9 @@ export function SalaryCalculator() {
         certificateId,
         age,
         asOf: asOf ?? undefined,
+        thanksMonths: thanksPreview.totalMonths,
       }),
-    [hireDateStr, certificateId, age, asOf],
+    [hireDateStr, certificateId, age, asOf, thanksPreview.totalMonths],
   );
 
   useEffect(() => {
@@ -522,6 +536,13 @@ export function SalaryCalculator() {
                   <p>
                     الراتب الاسمي: {formatIqd(appointment.nominalIqd)} دينار
                   </p>
+                  {thanksPreview.totalMonths > 0 ? (
+                    <p>
+                      مع كتب الشكر: قدم إضافي{" "}
+                      {formatIqd(thanksPreview.totalMonths)} شهراً لتسريع
+                      العلاوة/الترفيع
+                    </p>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -679,6 +700,59 @@ export function SalaryCalculator() {
                 {birthAge.error}
               </div>
             ) : null}
+          </div>
+
+          <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-white/80 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-base">كتب الشكر والتقدير</Label>
+              <span className="rounded-full bg-[color:var(--leaf-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--leaf)]">
+                قدم: {formatIqd(thanksPreview.totalMonths)} شهراً
+                {thanksPreview.fullYearsAccelerated > 0
+                  ? ` ≈ ${formatIqd(thanksPreview.fullYearsAccelerated)} سنة`
+                  : ""}
+              </span>
+            </div>
+            <p className="text-sm leading-7 text-[color:var(--ink-soft)]">
+              كتاب شكر من <strong>رئيس الوزراء</strong> = 6 أشهر قدماً للعلاوة
+              والترفيع. كتاب من <strong>الوزير أو من يخوله</strong> = شهر واحد
+              (حد أقصى 3 أشهر في السنة).
+            </p>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <NumberStepper
+                label="كتب شكر من رئيس مجلس الوزراء"
+                value={pmThanks}
+                min={0}
+                max={20}
+                onChange={setPmThanks}
+              />
+              <NumberStepper
+                label="كتب شكر من الوزير / من يخوله"
+                value={ministerThanks}
+                min={0}
+                max={30}
+                onChange={setMinisterThanks}
+              />
+            </div>
+            {entryMode === "appointment" ? (
+              <p className="text-sm leading-7 text-[color:var(--ink-soft)]">
+                في وضع تاريخ التعيين: تُستخدم كتب الشكر لتسريع تقدير درجتك
+                ومراتبك الحالية (دون زيادة سنوات الخدمة التقاعدية).
+              </p>
+            ) : (
+              <p className="text-sm leading-7 text-[color:var(--ink-soft)]">
+                في الوضع اليدوي: أدخل درجتك الحالية كما هي في الأمر الإداري
+                (غالباً محسوبة مسبقاً مع كتب الشكر). يظهر هنا مقدار القدم
+                للمرجعية.
+              </p>
+            )}
+            <ul className="space-y-1 text-sm leading-7 text-[color:var(--ink-soft)]">
+              {thanksPreview.notes.map((note) => (
+                <li key={note} className="flex gap-2">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--gold)]" />
+                  <span>{note}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -1155,6 +1229,11 @@ export function SalaryCalculator() {
           <li>
             • كهرباء: تعديلات مخصصات الخطورة 2025 (فنيون حتى 75% / إداريون حتى
             70%)
+          </li>
+          <li>
+            • كتب الشكر: رئيس الوزراء = 6 أشهر قدماً؛ الوزير/من يخوله = شهر
+            (سقف 3 أشهر/سنة) — المادة 21 من قانون الانضباط رقم 14 لسنة 1991
+            وإعمامات الأمانة العامة/المالية
           </li>
         </ul>
       </section>
