@@ -30,7 +30,8 @@ export type GeoId =
   | "rural"
   | "remote";
 
-export type DangerId = "none" | "low" | "medium" | "high";
+/** معرف خيار الخطورة — يشمل النسب العامة والخاصة بالوزارات */
+export type DangerId = string;
 
 export type MinistryId =
   | "general"
@@ -45,6 +46,15 @@ export type MinistryId =
 export type EngineeringId = "none" | "hq" | "site";
 
 export type UniversityServiceId = "none" | "full" | "admin";
+
+export interface DangerOption {
+  id: DangerId;
+  nameAr: string;
+  percent: number;
+  /** إن وُجدت، يظهر الخيار لهذه الوزارات فقط؛ وإلا للجميع */
+  ministries?: MinistryId[];
+  legalNote?: string;
+}
 
 export interface CertificateOption {
   id: CertificateId;
@@ -150,16 +160,98 @@ export const GEO_OPTIONS: { id: GeoId; nameAr: string; amountIqd: number }[] =
     { id: "remote", nameAr: "مناطق نائية", amountIqd: 60_000 },
   ];
 
-export const DANGER_OPTIONS: {
-  id: DangerId;
-  nameAr: string;
-  percent: number;
-}[] = [
+/**
+ * خيارات الخطورة حسب الجهة.
+ * - العامة (20–30%): المادة 13 من قانون 22 لسنة 2008 وتعليمات المالية 2 لسنة 2024
+ * - الصحة: قرار مجلس الوزراء 61 لسنة 2019 (80%) + موافقة معلنة 2023 برفعها إلى 100% للمهن الصحية/التمريض
+ */
+export const DANGER_OPTIONS: DangerOption[] = [
   { id: "none", nameAr: "بدون خطورة مهنية", percent: 0 },
-  { id: "low", nameAr: "أقل خطورة (20%)", percent: 20 },
-  { id: "medium", nameAr: "متوسط الخطورة (25%)", percent: 25 },
-  { id: "high", nameAr: "أكثر خطورة (30%)", percent: 30 },
+  {
+    id: "low",
+    nameAr: "أقل خطورة عامة (20%)",
+    percent: 20,
+    legalNote: "المادة 13 من قانون 22 لسنة 2008",
+  },
+  {
+    id: "medium",
+    nameAr: "متوسط الخطورة العامة (25%)",
+    percent: 25,
+    legalNote: "تعليمات مخصصات الخطورة المهنية رقم 2 لسنة 2024",
+  },
+  {
+    id: "high",
+    nameAr: "أكثر خطورة عامة (30%)",
+    percent: 30,
+    legalNote: "المادة 13 من قانون 22 لسنة 2008",
+  },
+  {
+    id: "health_100",
+    nameAr: "مهن صحية / تمريض — خطورة 100%",
+    percent: 100,
+    ministries: ["health"],
+    legalNote:
+      "موافقة رئاسة الوزراء المعلن عنها (2023) لرفع مخصصات خطورة الملاكات التمريضية والمهن الصحية إلى 100%",
+  },
+  {
+    id: "health_80",
+    nameAr: "مهن صحية / تمريض — خطورة 80%",
+    percent: 80,
+    ministries: ["health"],
+    legalNote:
+      "قرار مجلس الوزراء رقم 61 لسنة 2019 (كانت 50% ثم زيدت 30% لتصبح 80%)",
+  },
+  {
+    id: "health_doctor_50",
+    nameAr: "أطباء مقيمون / تدرج — خطورة 50%",
+    percent: 50,
+    ministries: ["health"],
+    legalNote: "نسب متداولة لخطورة الأطباء المقيمين والتدرج في دوائر الصحة",
+  },
+  {
+    id: "health_admin_30",
+    nameAr: "إداري في الصحة — خطورة 30%",
+    percent: 30,
+    ministries: ["health"],
+    legalNote: "نسبة عامة لمن لا يشمله قرار المهن الصحية الخاصة",
+  },
+  {
+    id: "oil_field_30",
+    nameAr: "موقع حقلي / خارج المقر (30%)",
+    percent: 30,
+    ministries: ["oil"],
+    legalNote: "مخصصات قطاع النفط للعاملين خارج مقر الوزارة/الشركات",
+  },
+  {
+    id: "elec_tech_75",
+    nameAr: "فني صيانة/خطوط نقل — حتى 75%",
+    percent: 75,
+    ministries: ["electricity"],
+    legalNote: "تعديلات وزارة الكهرباء 2025 للملاكات الفنية في الصيانة وخطوط النقل",
+  },
+  {
+    id: "elec_admin_70",
+    nameAr: "إداري/مالي/رقابي — حتى 70%",
+    percent: 70,
+    ministries: ["electricity"],
+    legalNote: "تعديلات وزارة الكهرباء 2025 للملاكات الإدارية والمالية",
+  },
+  {
+    id: "justice_30",
+    nameAr: "خطورة عدلية عامة (30%)",
+    percent: 30,
+    ministries: ["justice"],
+    legalNote: "قرارات وزارة العدل بمنح الخطورة بنسبة 30% لشرائح واسعة من المنتسبين",
+  },
 ];
+
+export function getDangerOptionsForMinistry(
+  ministryId: MinistryId,
+): DangerOption[] {
+  return DANGER_OPTIONS.filter(
+    (opt) => !opt.ministries || opt.ministries.includes(ministryId),
+  );
+}
 
 export const ENGINEERING_OPTIONS: {
   id: EngineeringId;
@@ -195,7 +287,11 @@ export interface MinistryPreset {
   defaultDanger: DangerId;
   /** مخصص مهني مقطوع (مثل تربية) */
   flatProfessionalIqd: number;
+  /** مخصصات مقطوعة إضافية خاصة بالوزارة (عدل/سجون...) */
+  extraFlatIqd: number;
+  extraFlatLabel?: string;
   defaultUniversity: UniversityServiceId;
+  defaultEngineering: EngineeringId;
   hint: string;
 }
 
@@ -205,64 +301,80 @@ export const MINISTRIES: MinistryPreset[] = [
     nameAr: "وزارة / جهة عامة",
     defaultDanger: "none",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "المخصصات الأساسية من قانون 22 لسنة 2008 فقط.",
+    defaultEngineering: "none",
+    hint: "المخصصات الأساسية من قانون 22 لسنة 2008 (شهادة، منصب، موقع، خطورة 20–30%).",
   },
   {
     id: "education",
     nameAr: "وزارة التربية",
     defaultDanger: "none",
     flatProfessionalIqd: 300_000,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "مخصص مهني مقطوع 300 ألف دينار لمنتسبي التربية (تعديل قانون التربية 2025)، إضافة لمخصصات الشهادة والموقع.",
+    defaultEngineering: "none",
+    hint: "مخصص مهني مقطوع 300 ألف دينار لمنتسبي التربية (تعديل قانون التربية 2025) + مخصصات الشهادة والموقع.",
   },
   {
     id: "higher_education",
     nameAr: "وزارة التعليم العالي",
     defaultDanger: "none",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "full",
-    hint: "غالباً مخصصات خدمة جامعية 100% للمتفرغ أو 75% للإداري الملازم (أمر تشريعي 6 لسنة 2005).",
+    defaultEngineering: "none",
+    hint: "مخصصات خدمة جامعية: 100% للمتفرغ أو 75% للإداري الملازم (أمر تشريعي 6 لسنة 2005)، إضافة لمخصصات الشهادة.",
   },
   {
     id: "health",
     nameAr: "وزارة الصحة",
-    defaultDanger: "medium",
+    defaultDanger: "health_100",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "كثيراً ما تُمنح خطورة مهنية حسب طبيعة العمل (20–30%). عدّل النسبة حسب قرار دائرتك.",
+    defaultEngineering: "none",
+    hint: "للمهن الصحية والتمريض: خطورة 100% (موافقة معلنة 2023) أو 80% وفق قرار مجلس الوزراء 61 لسنة 2019. اختر عنوانك الوظيفي في خيارات الخطورة.",
   },
   {
     id: "oil",
     nameAr: "وزارة النفط",
-    defaultDanger: "high",
+    defaultDanger: "oil_field_30",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "غالباً خطورة أعلى في المواقع الحقلية؛ تحقق من قسيمة راتبك لأن بعض المخصصات خاصة بالقطاع.",
+    defaultEngineering: "none",
+    hint: "غالباً 30% للعاملين في المواقع الحقلية خارج المقر؛ المهندسون قد يجمعون مخصصات هندسية أيضاً.",
   },
   {
     id: "justice",
     nameAr: "وزارة العدل",
-    defaultDanger: "low",
+    defaultDanger: "justice_30",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "شُملت شرائح واسعة بمخصصات خطورة مهنية بقرارات وزارية؛ النسبة تختلف حسب العمل.",
+    defaultEngineering: "none",
+    hint: "خطورة عامة 30% لشرائح واسعة. للمحققين العدليين والسجون مبالغ مقطوعة خاصة يمكن إضافتها يدوياً من قسيمة الراتب إن وُجدت.",
   },
   {
     id: "electricity",
     nameAr: "وزارة الكهرباء",
-    defaultDanger: "medium",
+    defaultDanger: "elec_tech_75",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "قد تُضاف خطورة أو مخصصات هندسية حسب الموقع والعنوان الوظيفي.",
+    defaultEngineering: "hq",
+    hint: "تعديلات 2025: فنيو الصيانة/خطوط النقل حتى 75%، والإداريون حتى 70%. المهندسون قد يستحقون أيضاً مخصصات هندسية 35% أو 50%.",
   },
   {
     id: "construction",
     nameAr: "وزارة الإعمار والإسكان / الأشغال",
     defaultDanger: "low",
     flatProfessionalIqd: 0,
+    extraFlatIqd: 0,
     defaultUniversity: "none",
-    hint: "المهندسون غالباً مشمولون بقرار 233 لسنة 2008 (35% أو 50%).",
+    defaultEngineering: "hq",
+    hint: "المهندسون مشمولون بقرار مجلس الوزراء 233 لسنة 2008: 35% في المقر أو 50% في موقع المشروع.",
   },
 ];
 
@@ -309,7 +421,9 @@ export function calculateAllowances(input: AllowanceInput): AllowanceResult {
   const cert = CERTIFICATES.find((c) => c.id === input.certificateId)!;
   const position = POSITIONS.find((p) => p.id === input.positionId)!;
   const geo = GEO_OPTIONS.find((g) => g.id === input.geoId)!;
-  const danger = DANGER_OPTIONS.find((d) => d.id === input.dangerId)!;
+  const danger =
+    DANGER_OPTIONS.find((d) => d.id === input.dangerId) ??
+    DANGER_OPTIONS.find((d) => d.id === "none")!;
   const engineering = ENGINEERING_OPTIONS.find(
     (e) => e.id === input.engineeringId,
   )!;
@@ -346,10 +460,13 @@ export function calculateAllowances(input: AllowanceInput): AllowanceResult {
   if (danger.percent > 0) {
     percentItems.push({
       id: "danger",
-      label: `مخصصات خطورة مهنية (${danger.percent}%)`,
+      label: `مخصصات خطورة مهنية — ${danger.nameAr}`,
       amountIqd: Math.round((input.nominalIqd * danger.percent) / 100),
       percent: danger.percent,
     });
+    if (danger.legalNote) {
+      notes.push(`سند الخطورة: ${danger.legalNote}`);
+    }
   }
 
   if (engineering.percent > 0) {
@@ -408,6 +525,14 @@ export function calculateAllowances(input: AllowanceInput): AllowanceResult {
       id: "ministry_flat",
       label: `مخصص مهني مقطوع — ${ministry.nameAr}`,
       amountIqd: ministry.flatProfessionalIqd,
+    });
+  }
+
+  if (ministry.extraFlatIqd > 0) {
+    flatLines.push({
+      id: "ministry_extra_flat",
+      label: ministry.extraFlatLabel ?? `مخصص إضافي — ${ministry.nameAr}`,
+      amountIqd: ministry.extraFlatIqd,
     });
   }
 

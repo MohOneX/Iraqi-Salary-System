@@ -11,12 +11,12 @@ import {
   calculateAllowances,
   CERTIFICATES,
   CertificateId,
-  DANGER_OPTIONS,
   DangerId,
   ENGINEERING_OPTIONS,
   EngineeringId,
   GEO_OPTIONS,
   GeoId,
+  getDangerOptionsForMinistry,
   MAX_CHILDREN,
   MINISTRIES,
   MinistryId,
@@ -260,16 +260,13 @@ export function SalaryCalculator() {
     const ministry = MINISTRIES.find((m) => m.id === ministryId)!;
     setDangerId(ministry.defaultDanger);
     setUniversityId(ministry.defaultUniversity);
-    if (ministryId === "construction" && engineeringId === "none") {
-      setEngineeringId("hq");
-    }
-    if (
-      ministryId !== "construction" &&
-      (engineeringId === "hq" || engineeringId === "site")
-    ) {
-      // keep user choice if they already set engineering elsewhere
-    }
-  }, [ministryId]); // eslint-disable-line react-hooks/exhaustive-deps
+    setEngineeringId(ministry.defaultEngineering);
+  }, [ministryId]);
+
+  const dangerOptions = useMemo(
+    () => getDangerOptionsForMinistry(ministryId),
+    [ministryId],
+  );
 
   const currentMonthly = getNominalSalary(grade, stage);
   const allowances = useMemo(
@@ -720,12 +717,21 @@ export function SalaryCalculator() {
               options={GEO_OPTIONS}
               onChange={setGeoId}
             />
-            <ChoiceGrid
-              label="الخطورة المهنية"
-              value={dangerId}
-              options={DANGER_OPTIONS}
-              onChange={setDangerId}
-            />
+            <div className="space-y-2 lg:col-span-2">
+              <ChoiceGrid
+                label="الخطورة المهنية (حسب وزارتك)"
+                value={dangerId}
+                options={dangerOptions}
+                onChange={setDangerId}
+              />
+              {ministryId === "health" ? (
+                <p className="rounded-xl bg-[color:var(--leaf-soft)] p-3 text-sm leading-7 text-[color:var(--leaf)]">
+                  وزارة الصحة: الافتراضي للمهن الصحية/التمريض هو{" "}
+                  <strong>100%</strong>. إن كانت قسيمتك على قرار 61 لسنة 2019
+                  فاختر 80%. للأطباء المقيمين/التدرج يتوفر خيار 50%.
+                </p>
+              ) : null}
+            </div>
             <ChoiceGrid
               label="المخصصات الهندسية"
               value={engineeringId}
@@ -1135,12 +1141,20 @@ export function SalaryCalculator() {
           <li>• {LEGAL_NOTES.retirementLaw}</li>
           <li>• {LEGAL_NOTES.leaveLaw}</li>
           <li>
-            • مخصصات الشهادة/المنصب/الموقع/الخطورة والإعالة: المواد 10–14 و16 من
-            قانون 22 لسنة 2008
+            • مخصصات الشهادة/المنصب/الموقع/الخطورة العامة والإعالة: المواد 10–14
+            و16 من قانون 22 لسنة 2008
+          </li>
+          <li>
+            • خطورة المهن الصحية: قرار مجلس الوزراء 61 لسنة 2019 (80%) وموافقة
+            معلنة 2023 برفعها إلى 100% للتمريض والمهن الصحية
           </li>
           <li>• المخصصات الهندسية: قرار مجلس الوزراء 233 لسنة 2008</li>
           <li>
             • مخصص تربية مقطوع 300 ألف: تعديل قانون وزارة التربية لسنة 2025
+          </li>
+          <li>
+            • كهرباء: تعديلات مخصصات الخطورة 2025 (فنيون حتى 75% / إداريون حتى
+            70%)
           </li>
         </ul>
       </section>
