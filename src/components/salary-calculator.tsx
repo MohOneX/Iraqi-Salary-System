@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -58,6 +57,7 @@ import {
   MIN_PENSION_SERVICE_YEARS,
   SALARY_SCALE,
 } from "@/lib/salary-data";
+import { ArabicDatePicker } from "@/components/arabic-date-picker";
 import { SalaryShareCard } from "@/components/salary-share-card";
 
 type EntryMode = "manual" | "appointment";
@@ -531,76 +531,20 @@ export function SalaryCalculator() {
 
           {entryMode === "appointment" ? (
             <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--sand)]/80 p-4">
-              <Label className="text-base">تاريخ التعيين</Label>
-              <p className="text-sm text-[color:var(--ink-soft)]">
-                اكتب اليوم والشهر والسنة، أو استخدم التقويم.
-              </p>
-              <div className="grid gap-3 sm:grid-cols-4">
-                <div>
-                  <Label className="text-xs">اليوم</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={hireDay}
-                    onChange={(e) =>
-                      setHireDay(
-                        Math.min(31, Math.max(1, Number(e.target.value) || 1)),
-                      )
-                    }
-                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">الشهر</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={hireMonth}
-                    onChange={(e) =>
-                      setHireMonth(
-                        Math.min(12, Math.max(1, Number(e.target.value) || 1)),
-                      )
-                    }
-                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">السنة</Label>
-                  <Input
-                    type="number"
-                    min={1960}
-                    max={2100}
-                    value={hireYear}
-                    onChange={(e) =>
-                      setHireYear(
-                        Math.min(
-                          2100,
-                          Math.max(1960, Number(e.target.value) || 2000),
-                        ),
-                      )
-                    }
-                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">أو من التقويم</Label>
-                  <Input
-                    type="date"
-                    value={hireDateStr}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (!v) return;
-                      const [y, m, d] = v.split("-").map(Number);
-                      if (y) setHireYear(y);
-                      if (m) setHireMonth(m);
-                      if (d) setHireDay(d);
-                    }}
-                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                  />
-                </div>
-              </div>
+              <ArabicDatePicker
+                label="تاريخ التعيين"
+                helper="اختر يوم التعيين من التقويم التفاعلي — يمكن القفز مباشرة للشهر والسنة."
+                year={hireYear}
+                month={hireMonth}
+                day={hireDay}
+                minYear={1960}
+                maxYear={2100}
+                onChange={({ year, month, day }) => {
+                  setHireYear(year);
+                  setHireMonth(month);
+                  setHireDay(day);
+                }}
+              />
 
               {appointment.error ? (
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -689,93 +633,23 @@ export function SalaryCalculator() {
           )}
 
           <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--sand)]/80 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-base">تاريخ الميلاد</Label>
-              <span className="rounded-full bg-[color:var(--leaf-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--leaf)]">
-                العمر: {birthAge.valid ? `${formatIqd(age)} سنة` : "—"}
-              </span>
-            </div>
-            <p className="text-sm text-[color:var(--ink-soft)]">
-              اكتب يوم وشهر وسنة الميلاد، أو استخدم التقويم — يُحسب عمرك تلقائياً.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div>
-                <Label className="text-xs" htmlFor="birth-day">
-                  اليوم
-                </Label>
-                <Input
-                  id="birth-day"
-                  type="number"
-                  min={1}
-                  max={31}
-                  value={birthDay}
-                  onChange={(e) =>
-                    setBirthDay(
-                      Math.min(31, Math.max(1, Number(e.target.value) || 1)),
-                    )
-                  }
-                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-xs" htmlFor="birth-month">
-                  الشهر
-                </Label>
-                <Input
-                  id="birth-month"
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={birthMonth}
-                  onChange={(e) =>
-                    setBirthMonth(
-                      Math.min(12, Math.max(1, Number(e.target.value) || 1)),
-                    )
-                  }
-                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-xs" htmlFor="birth-year">
-                  السنة
-                </Label>
-                <Input
-                  id="birth-year"
-                  type="number"
-                  min={1940}
-                  max={2100}
-                  value={birthYear}
-                  onChange={(e) =>
-                    setBirthYear(
-                      Math.min(
-                        2100,
-                        Math.max(1940, Number(e.target.value) || 1990),
-                      ),
-                    )
-                  }
-                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                />
-              </div>
-              <div>
-                <Label className="text-xs" htmlFor="birth-calendar">
-                  أو من التقويم
-                </Label>
-                <Input
-                  id="birth-calendar"
-                  type="date"
-                  value={birthDateStr}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (!v) return;
-                    const [y, m, d] = v.split("-").map(Number);
-                    if (y) setBirthYear(y);
-                    if (m) setBirthMonth(m);
-                    if (d) setBirthDay(d);
-                  }}
-                  className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
-                />
-              </div>
-            </div>
+            <ArabicDatePicker
+              label="تاريخ الميلاد"
+              helper="يُحسب عمرك تلقائياً من التاريخ المختار."
+              trailingBadge={
+                birthAge.valid ? `العمر: ${formatIqd(age)} سنة` : "العمر: —"
+              }
+              year={birthYear}
+              month={birthMonth}
+              day={birthDay}
+              minYear={1940}
+              maxYear={2100}
+              onChange={({ year, month, day }) => {
+                setBirthYear(year);
+                setBirthMonth(month);
+                setBirthDay(day);
+              }}
+            />
             {birthAge.error ? (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                 {birthAge.error}
