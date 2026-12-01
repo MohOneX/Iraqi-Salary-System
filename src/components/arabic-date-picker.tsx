@@ -51,6 +51,7 @@ export function ArabicDatePicker({
   maxYear = 2100,
   helper,
   trailingBadge,
+  disableFuture = false,
 }: {
   label: string;
   year: number;
@@ -61,6 +62,8 @@ export function ArabicDatePicker({
   maxYear?: number;
   helper?: string;
   trailingBadge?: string;
+  /** يمنع اختيار تواريخ بعد اليوم */
+  disableFuture?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -148,8 +151,16 @@ export function ArabicDatePicker({
     setViewYear(y);
   }
 
+  function isFuture(y: number, m: number, d: number) {
+    if (!disableFuture) return false;
+    const stamp = y * 10000 + m * 100 + d;
+    const todayStamp = todayY * 10000 + todayM * 100 + todayD;
+    return stamp > todayStamp;
+  }
+
   function selectDate(y: number, m: number, d: number) {
     if (y < minYear || y > maxYear) return;
+    if (isFuture(y, m, d)) return;
     setPulseDay(d);
     onChange({ year: y, month: m, day: d });
     window.setTimeout(() => {
@@ -290,18 +301,20 @@ export function ArabicDatePicker({
                 cell.year === todayY &&
                 cell.month === todayM &&
                 cell.day === todayD;
+              const future = isFuture(cell.year, cell.month, cell.day);
+              const disabled = !cell.inMonth || future;
               const pulsing = selected && pulseDay === cell.day;
               return (
                 <button
                   key={`${cell.year}-${cell.month}-${cell.day}-${idx}`}
                   type="button"
-                  disabled={!cell.inMonth}
+                  disabled={disabled}
                   onClick={() =>
-                    cell.inMonth && selectDate(cell.year, cell.month, cell.day)
+                    !disabled && selectDate(cell.year, cell.month, cell.day)
                   }
                   className={cn(
                     "relative flex h-10 items-center justify-center rounded-xl text-sm font-semibold transition",
-                    cell.inMonth
+                    cell.inMonth && !future
                       ? "text-[color:var(--ink)] hover:bg-[color:var(--leaf-soft)]"
                       : "cursor-default text-[color:var(--line)]",
                     selected &&

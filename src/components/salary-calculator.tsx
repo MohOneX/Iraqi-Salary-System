@@ -538,7 +538,8 @@ export function SalaryCalculator() {
                 month={hireMonth}
                 day={hireDay}
                 minYear={1960}
-                maxYear={2100}
+                maxYear={asOf?.getFullYear() ?? new Date().getFullYear()}
+                disableFuture
                 onChange={({ year, month, day }) => {
                   setHireYear(year);
                   setHireMonth(month);
@@ -643,7 +644,8 @@ export function SalaryCalculator() {
               month={birthMonth}
               day={birthDay}
               minYear={1940}
-              maxYear={2100}
+              maxYear={asOf?.getFullYear() ?? new Date().getFullYear()}
+              disableFuture
               onChange={({ year, month, day }) => {
                 setBirthYear(year);
                 setBirthMonth(month);
