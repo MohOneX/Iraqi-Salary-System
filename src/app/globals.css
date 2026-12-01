@@ -58,22 +58,6 @@
   --ink-soft: #5b6f66;
   --line: #c9d8d0;
 
-  /* تمييز أقسام المخصصات */
-  --block-ministry: #0f5c45;
-  --block-ministry-bg: #e7f4ee;
-  --block-position: #1f6f8b;
-  --block-position-bg: #e5f2f7;
-  --block-geo: #9a7b2f;
-  --block-geo-bg: #f7f1de;
-  --block-danger: #a14a3a;
-  --block-danger-bg: #f8e9e5;
-  --block-engineering: #3d5a80;
-  --block-engineering-bg: #e8eef5;
-  --block-university: #2f6b4f;
-  --block-university-bg: #e4f2ea;
-  --block-family: #7a5c4a;
-  --block-family-bg: #f3ebe5;
-
   --background: #f4f7f2;
   --foreground: #163028;
   --card: #ffffff;
@@ -192,4 +176,128 @@
 
 .hero-wave {
   animation: drift 10s ease-in-out infinite;
+}
+
+/* أقسام المخصصات الملونة — ألوان صلبة لتجنب اختفاء الخلفيات */
+.choice-block {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid transparent;
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .choice-block {
+    padding: 1.25rem;
+  }
+}
+
+.choice-block::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 0.4rem;
+  background: currentColor;
+  opacity: 0.95;
+}
+
+.choice-block[data-tone="ministry"] {
+  color: #0f5c45;
+  background: #e7f4ee;
+  border-color: #b7d9c8;
+}
+.choice-block[data-tone="position"] {
+  color: #1f6f8b;
+  background: #e5f2f7;
+  border-color: #b5d4e0;
+}
+.choice-block[data-tone="geo"] {
+  color: #8a6b1f;
+  background: #f7f1de;
+  border-color: #e2d4a4;
+}
+.choice-block[data-tone="danger"] {
+  color: #a14a3a;
+  background: #f8e9e5;
+  border-color: #e5c2ba;
+}
+.choice-block[data-tone="engineering"] {
+  color: #3d5a80;
+  background: #e8eef5;
+  border-color: #b9c8db;
+}
+.choice-block[data-tone="university"] {
+  color: #2f6b4f;
+  background: #e4f2ea;
+  border-color: #b4d6c2;
+}
+.choice-block[data-tone="family"] {
+  color: #7a5c4a;
+  background: #f3ebe5;
+  border-color: #ddc8b8;
+}
+
+.choice-block-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.choice-block-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.choice-option {
+  border-radius: 0.75rem;
+  border: 1px solid #d5ddd8;
+  background: #ffffff;
+  color: #163028;
+  padding: 0.75rem;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.choice-option:hover {
+  border-color: currentColor;
+}
+
+.choice-option[data-active="true"] {
+  color: #ffffff !important;
+  border-color: transparent;
+  box-shadow: 0 10px 22px rgba(22, 48, 40, 0.16);
+}
+
+.choice-block[data-tone="ministry"] .choice-option[data-active="true"] {
+  background: #0f5c45;
+}
+.choice-block[data-tone="position"] .choice-option[data-active="true"] {
+  background: #1f6f8b;
+}
+.choice-block[data-tone="geo"] .choice-option[data-active="true"] {
+  background: #8a6b1f;
+}
+.choice-block[data-tone="danger"] .choice-option[data-active="true"] {
+  background: #a14a3a;
+}
+.choice-block[data-tone="engineering"] .choice-option[data-active="true"] {
+  background: #3d5a80;
+}
+.choice-block[data-tone="university"] .choice-option[data-active="true"] {
+  background: #2f6b4f;
+}
+.choice-block[data-tone="family"] .choice-option[data-active="true"] {
+  background: #7a5c4a;
 }

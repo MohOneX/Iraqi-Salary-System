@@ -169,47 +169,6 @@ type BlockTone =
   | "university"
   | "family";
 
-const BLOCK_TONES: Record<
-  BlockTone,
-  { accent: string; bg: string; title: string }
-> = {
-  ministry: {
-    accent: "var(--block-ministry)",
-    bg: "var(--block-ministry-bg)",
-    title: "جهة العمل",
-  },
-  position: {
-    accent: "var(--block-position)",
-    bg: "var(--block-position-bg)",
-    title: "المنصب",
-  },
-  geo: {
-    accent: "var(--block-geo)",
-    bg: "var(--block-geo-bg)",
-    title: "الموقع",
-  },
-  danger: {
-    accent: "var(--block-danger)",
-    bg: "var(--block-danger-bg)",
-    title: "الخطورة",
-  },
-  engineering: {
-    accent: "var(--block-engineering)",
-    bg: "var(--block-engineering-bg)",
-    title: "هندسية",
-  },
-  university: {
-    accent: "var(--block-university)",
-    bg: "var(--block-university-bg)",
-    title: "جامعية",
-  },
-  family: {
-    accent: "var(--block-family)",
-    bg: "var(--block-family-bg)",
-    title: "إعالة",
-  },
-};
-
 function ChoiceBlock({
   tone,
   children,
@@ -219,27 +178,8 @@ function ChoiceBlock({
   children: ReactNode;
   className?: string;
 }) {
-  const t = BLOCK_TONES[tone];
   return (
-    <div
-      className={`relative overflow-hidden rounded-2xl border p-4 sm:p-5 ${className}`}
-      style={{
-        background: t.bg,
-        borderColor: `color-mix(in srgb, ${t.accent} 28%, white)`,
-      }}
-    >
-      <div
-        className="pointer-events-none absolute inset-y-0 end-0 w-1.5"
-        style={{ background: t.accent }}
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute -top-10 -start-8 h-28 w-28 rounded-full opacity-30"
-        style={{
-          background: `radial-gradient(circle, ${t.accent}, transparent 70%)`,
-        }}
-        aria-hidden
-      />
+    <div data-tone={tone} className={`choice-block ${className}`}>
       <div className="relative z-10 space-y-3">{children}</div>
     </div>
   );
@@ -261,18 +201,11 @@ function ChoiceGrid<T extends string>({
   /** عند true لا يلف الشبكة داخل كتلة ملونة (للاستخدام داخل ChoiceBlock) */
   bare?: boolean;
 }) {
-  const accent = BLOCK_TONES[tone].accent;
   const grid = (
     <div className="relative z-20 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className="inline-flex h-2.5 w-2.5 rounded-full"
-          style={{ background: accent }}
-          aria-hidden
-        />
-        <Label className="text-base font-bold" style={{ color: accent }}>
-          {label}
-        </Label>
+      <div className="choice-block-title">
+        <span className="choice-block-dot" aria-hidden />
+        <span>{label}</span>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {options.map((opt) => {
@@ -282,26 +215,13 @@ function ChoiceGrid<T extends string>({
               key={opt.id}
               type="button"
               aria-pressed={active}
+              data-active={active ? "true" : "false"}
               onPointerDown={(e) => {
                 e.preventDefault();
                 onChange(opt.id);
               }}
               onClick={() => onChange(opt.id)}
-              className="pointer-events-auto relative z-20 cursor-pointer touch-manipulation rounded-xl border px-3 py-3 text-right text-sm font-semibold transition"
-              style={
-                active
-                  ? {
-                      borderColor: accent,
-                      background: accent,
-                      color: "#fff",
-                      boxShadow: `0 10px 24px color-mix(in srgb, ${accent} 28%, transparent)`,
-                    }
-                  : {
-                      borderColor: `color-mix(in srgb, ${accent} 22%, white)`,
-                      background: "#fff",
-                      color: "var(--ink)",
-                    }
-              }
+              className="choice-option pointer-events-auto relative z-20 touch-manipulation"
             >
               {opt.nameAr}
             </button>
@@ -845,15 +765,7 @@ export function SalaryCalculator() {
             onChange={setMinistryId}
             tone="ministry"
           />
-          <p
-            className="rounded-2xl border px-4 py-3 text-sm leading-7"
-            style={{
-              background: "var(--block-ministry-bg)",
-              borderColor:
-                "color-mix(in srgb, var(--block-ministry) 22%, white)",
-              color: "var(--block-ministry)",
-            }}
-          >
+          <p className="choice-block rounded-2xl px-4 py-3 text-sm leading-7" data-tone="ministry">
             {ministry.hint}
           </p>
 
@@ -882,14 +794,7 @@ export function SalaryCalculator() {
                 bare
               />
               {ministryId === "health" ? (
-                <p
-                  className="rounded-xl px-3 py-2 text-sm leading-7"
-                  style={{
-                    background:
-                      "color-mix(in srgb, var(--block-danger) 10%, white)",
-                    color: "var(--block-danger)",
-                  }}
-                >
+                <p className="rounded-xl bg-white/70 px-3 py-2 text-sm leading-7 text-[#a14a3a]">
                   وزارة الصحة: الافتراضي للمهن الصحية/التمريض هو{" "}
                   <strong>100%</strong>. إن كانت قسيمتك على قرار 61 لسنة 2019
                   فاختر 80%. للأطباء المقيمين/التدرج يتوفر خيار 150%.
@@ -911,59 +816,24 @@ export function SalaryCalculator() {
               tone="university"
             />
             <ChoiceBlock tone="family" className="lg:col-span-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="inline-flex h-2.5 w-2.5 rounded-full"
-                  style={{ background: "var(--block-family)" }}
-                  aria-hidden
-                />
-                <Label
-                  className="text-base font-bold"
-                  style={{ color: "var(--block-family)" }}
-                >
-                  الحالة الاجتماعية والإعالة
-                </Label>
+              <div className="choice-block-title">
+                <span className="choice-block-dot" aria-hidden />
+                <span>الحالة الاجتماعية والإعالة</span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
+                  data-active={!married ? "true" : "false"}
                   onClick={() => setMarried(false)}
-                  className="rounded-xl border px-3 py-3 text-sm font-semibold transition"
-                  style={
-                    !married
-                      ? {
-                          borderColor: "var(--block-family)",
-                          background: "var(--block-family)",
-                          color: "#fff",
-                        }
-                      : {
-                          borderColor:
-                            "color-mix(in srgb, var(--block-family) 22%, white)",
-                          background: "#fff",
-                          color: "var(--ink)",
-                        }
-                  }
+                  className="choice-option"
                 >
                   أعزب / غير مستحق إعالة
                 </button>
                 <button
                   type="button"
+                  data-active={married ? "true" : "false"}
                   onClick={() => setMarried(true)}
-                  className="rounded-xl border px-3 py-3 text-sm font-semibold transition"
-                  style={
-                    married
-                      ? {
-                          borderColor: "var(--block-family)",
-                          background: "var(--block-family)",
-                          color: "#fff",
-                        }
-                      : {
-                          borderColor:
-                            "color-mix(in srgb, var(--block-family) 22%, white)",
-                          background: "#fff",
-                          color: "var(--ink)",
-                        }
-                  }
+                  className="choice-option"
                 >
                   متزوج / مستحق إعالة
                 </button>
