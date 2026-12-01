@@ -229,9 +229,9 @@
   border-color: #b9c8db;
 }
 .choice-block[data-tone="university"] {
-  color: #5b4b8a;
-  background: #eeeaf7;
-  border-color: #cdc4e3;
+  color: #0d7377;
+  background: #e4f4f4;
+  border-color: #b0d6d7;
 }
 .choice-block[data-tone="family"] {
   color: #7a5c4a;
@@ -296,7 +296,7 @@
   background: #3d5a80;
 }
 .choice-block[data-tone="university"] .choice-option[data-active="true"] {
-  background: #5b4b8a;
+  background: #0d7377;
 }
 .choice-block[data-tone="family"] .choice-option[data-active="true"] {
   background: #7a5c4a;
