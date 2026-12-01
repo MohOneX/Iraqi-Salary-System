@@ -58,6 +58,22 @@
   --ink-soft: #5b6f66;
   --line: #c9d8d0;
 
+  /* تمييز أقسام المخصصات */
+  --block-ministry: #0f5c45;
+  --block-ministry-bg: #e7f4ee;
+  --block-position: #1f6f8b;
+  --block-position-bg: #e5f2f7;
+  --block-geo: #9a7b2f;
+  --block-geo-bg: #f7f1de;
+  --block-danger: #a14a3a;
+  --block-danger-bg: #f8e9e5;
+  --block-engineering: #3d5a80;
+  --block-engineering-bg: #e8eef5;
+  --block-university: #2f6b4f;
+  --block-university-bg: #e4f2ea;
+  --block-family: #7a5c4a;
+  --block-family-bg: #f3ebe5;
+
   --background: #f4f7f2;
   --foreground: #163028;
   --card: #ffffff;
