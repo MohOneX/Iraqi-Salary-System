@@ -759,7 +759,7 @@ export function SalaryCalculator() {
                 <p className="rounded-xl bg-[color:var(--leaf-soft)] p-3 text-sm leading-7 text-[color:var(--leaf)]">
                   وزارة الصحة: الافتراضي للمهن الصحية/التمريض هو{" "}
                   <strong>100%</strong>. إن كانت قسيمتك على قرار 61 لسنة 2019
-                  فاختر 80%. للأطباء المقيمين/التدرج يتوفر خيار 50%.
+                  فاختر 80%. للأطباء المقيمين/التدرج يتوفر خيار 150%.
                 </p>
               ) : null}
             </div>

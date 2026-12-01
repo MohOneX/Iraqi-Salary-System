@@ -202,11 +202,11 @@ export const DANGER_OPTIONS: DangerOption[] = [
       "قرار مجلس الوزراء رقم 61 لسنة 2019 (كانت 50% ثم زيدت 30% لتصبح 80%)",
   },
   {
-    id: "health_doctor_50",
-    nameAr: "أطباء مقيمون / تدرج — خطورة 50%",
-    percent: 50,
+    id: "health_doctor_150",
+    nameAr: "أطباء مقيمون / تدرج — خطورة 150%",
+    percent: 150,
     ministries: ["health"],
-    legalNote: "نسب متداولة لخطورة الأطباء المقيمين والتدرج في دوائر الصحة",
+    legalNote: "نسب متداولة لخطورة الأطباء المقيمين والتدرج في دوائر الصحة (150%)",
   },
   {
     id: "health_admin_30",
