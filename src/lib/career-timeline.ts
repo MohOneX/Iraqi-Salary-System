@@ -1,5 +1,5 @@
 /**
- * مسار الدرجة/المرتبة دون كتب الشكر — لتقدير مواعيد العلاوة والترفيع الطبيعية.
+ * مسار الدرجة/المرتبة من الوضع الحالي الفعلي (بما فيه أثر كتب الشكر إن وُجد).
  */
 
 import {
@@ -28,37 +28,65 @@ export interface TimelineNode {
 
 export interface CareerTimeline {
   nodes: TimelineNode[];
-  naturalCurrent: { grade: GradeId; stage: number; nominalIqd: number };
+  /** الوضع الحالي الفعلي المعروض في «الآن» */
+  current: { grade: GradeId; stage: number; nominalIqd: number };
+  /** موضع تقديري لو لم تُحتسب كتب الشكر */
+  withoutThanks?: { grade: GradeId; stage: number; nominalIqd: number } | null;
   notes: string[];
 }
 
 function whenLabel(years: number, months: number): string {
   if (years <= 0 && months <= 0) return "الآن";
-  if (years <= 0) return `خلال ${formatIqd(months)} شهراً`;
+  if (years <= 0) {
+    return months === 1 ? "خلال شهر" : `خلال ${formatIqd(months)} شهراً`;
+  }
   if (months <= 0) {
     return years === 1 ? "خلال سنة" : `خلال ${formatIqd(years)} سنوات`;
   }
-  return `خلال ${formatIqd(years)} سنة و${formatIqd(months)} شهراً`;
+  const monthPart = months === 1 ? "شهر" : `${formatIqd(months)} شهراً`;
+  return years === 1
+    ? `خلال سنة و${monthPart}`
+    : `خلال ${formatIqd(years)} سنة و${monthPart}`;
+}
+
+function sortKey(node: TimelineNode) {
+  return node.yearsFromNow * 12 + node.extraMonths;
 }
 
 /**
- * يبني خطاً زمنياً بيانياً: الوضع الحالي بدون كتب شكر، ثم العلاوة التالية، ثم الترفيع التالي.
+ * يبني خطاً زمنياً: الوضع الحالي الفعلي → العلاوة التالية → الترفيع التالي.
  */
-export function buildNaturalCareerTimeline(input: {
-  naturalState: EmployeeState;
-  /** كسور السنة حتى ذكرى التعيين التالية (0–1)، لتحسين التوقيت */
+export function buildCareerTimeline(input: {
+  currentState: EmployeeState;
+  /** موضع طبيعي دون كتب شكر (للمقارنة فقط) */
+  withoutThanksState?: EmployeeState | null;
   fractionToNextAnniversary?: number;
 }): CareerTimeline {
   const notes: string[] = [];
-  const start = { ...input.naturalState };
+  const start = { ...input.currentState };
   const frac = Math.min(0.99, Math.max(0, input.fractionToNextAnniversary ?? 0));
-  const monthsFrac = Math.round(frac * 12);
+  const monthsFrac = Math.max(1, Math.round(frac * 12));
 
-  const naturalCurrent = {
+  const current = {
     grade: start.grade,
     stage: start.stage,
     nominalIqd: getNominalSalary(start.grade, start.stage),
   };
+
+  let withoutThanks: CareerTimeline["withoutThanks"] = null;
+  if (input.withoutThanksState) {
+    const w = input.withoutThanksState;
+    if (w.grade !== start.grade || w.stage !== start.stage) {
+      withoutThanks = {
+        grade: w.grade,
+        stage: w.stage,
+        nominalIqd: getNominalSalary(w.grade, w.stage),
+      };
+      notes.push(
+        `بدون كتب الشكر كان موضعك الطبيعي: الدرجة ${getGradeName(w.grade)} — المرتبة ${formatIqd(w.stage)}.`,
+      );
+    }
+  }
 
   const nodes: TimelineNode[] = [
     {
@@ -67,7 +95,7 @@ export function buildNaturalCareerTimeline(input: {
       title: "الآن",
       grade: start.grade,
       stage: start.stage,
-      nominalIqd: naturalCurrent.nominalIqd,
+      nominalIqd: current.nominalIqd,
       yearsFromNow: 0,
       extraMonths: 0,
       whenLabel: "الآن",
@@ -76,7 +104,7 @@ export function buildNaturalCareerTimeline(input: {
   ];
 
   notes.push(
-    "المسار أدناه يفترض الاستحقاق دون كتب شكر (علاوة سنوية وترفيع عند اكتمال المدة).",
+    "العلاوة والترفيع التاليان تقديران من درجتك الحالية عند اكتمال المدة.",
   );
 
   let cursor = { ...start };
@@ -90,12 +118,10 @@ export function buildNaturalCareerTimeline(input: {
     yearsSimulated += 1;
     cursor = next;
 
-    const label =
-      yearsSimulated === 1
-        ? monthsFrac > 0
-          ? `خلال ${formatIqd(monthsFrac)} شهراً`
-          : "خلال سنة"
-        : whenLabel(yearsSimulated, 0);
+    const firstStep = yearsSimulated === 1;
+    const label = firstStep
+      ? whenLabel(0, monthsFrac)
+      : whenLabel(yearsSimulated, 0);
 
     if (event === "علاوة" && !foundAllowance) {
       foundAllowance = {
@@ -105,8 +131,8 @@ export function buildNaturalCareerTimeline(input: {
         grade: next.grade,
         stage: next.stage,
         nominalIqd: getNominalSalary(next.grade, next.stage),
-        yearsFromNow: yearsSimulated === 1 ? 0 : yearsSimulated - 1,
-        extraMonths: yearsSimulated === 1 ? Math.max(monthsFrac, 1) : 0,
+        yearsFromNow: firstStep ? 0 : yearsSimulated,
+        extraMonths: firstStep ? monthsFrac : 0,
         whenLabel: label,
         detail: `الدرجة ${getGradeName(next.grade)} — المرتبة ${formatIqd(next.stage)}`,
       };
@@ -120,45 +146,42 @@ export function buildNaturalCareerTimeline(input: {
         grade: next.grade,
         stage: next.stage,
         nominalIqd: getNominalSalary(next.grade, next.stage),
-        yearsFromNow: yearsSimulated === 1 ? 0 : yearsSimulated - 1,
-        extraMonths: yearsSimulated === 1 ? Math.max(monthsFrac, 1) : 0,
+        yearsFromNow: firstStep ? 0 : yearsSimulated,
+        extraMonths: firstStep ? monthsFrac : 0,
         whenLabel: label,
         detail: `الدرجة ${getGradeName(next.grade)} — المرتبة ${formatIqd(next.stage)}`,
       };
-      if (!foundAllowance) {
-        const afterPromo = advanceOneYear(next);
-        if (afterPromo.event === "علاوة") {
-          foundAllowance = {
-            id: "next-allowance",
-            kind: "allowance",
-            title: "العلاوة التالية",
-            grade: afterPromo.next.grade,
-            stage: afterPromo.next.stage,
-            nominalIqd: getNominalSalary(
-              afterPromo.next.grade,
-              afterPromo.next.stage,
-            ),
-            yearsFromNow: yearsSimulated,
-            extraMonths: yearsSimulated === 1 ? monthsFrac : 0,
-            whenLabel: whenLabel(yearsSimulated, monthsFrac),
-            detail: `الدرجة ${getGradeName(afterPromo.next.grade)} — المرتبة ${formatIqd(afterPromo.next.stage)}`,
-          };
-        }
-      }
     }
 
     if (foundAllowance && (foundPromotion || !canPromoteFurther)) break;
   }
 
-  if (foundAllowance) nodes.push(foundAllowance);
-  if (foundPromotion) nodes.push(foundPromotion);
+  const future = [foundAllowance, foundPromotion]
+    .filter((n): n is TimelineNode => Boolean(n))
+    .sort((a, b) => sortKey(a) - sortKey(b));
+
+  nodes.push(...future);
 
   if (!foundAllowance && start.stage >= 11 && start.grade === 1) {
-    notes.push("وصلت أعلى مرتبة في الدرجة الأولى؛ لا علاوة أو ترفيع إضافي على السلم.");
+    notes.push(
+      "وصلت أعلى مرتبة في الدرجة الأولى؛ لا علاوة أو ترفيع إضافي على السلم.",
+    );
   }
 
-  return { nodes, naturalCurrent, notes };
+  return { nodes, current, withoutThanks, notes };
 }
+
+/** @deprecated استخدم buildCareerTimeline */
+export const buildNaturalCareerTimeline = (
+  input: {
+    naturalState: EmployeeState;
+    fractionToNextAnniversary?: number;
+  },
+) =>
+  buildCareerTimeline({
+    currentState: input.naturalState,
+    fractionToNextAnniversary: input.fractionToNextAnniversary,
+  });
 
 /** كسور السنة المتبقية حتى ذكرى التعيين التالية */
 export function fractionToNextHireAnniversary(

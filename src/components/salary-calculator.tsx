@@ -42,7 +42,7 @@ import {
   resolveFromAppointment,
 } from "@/lib/career-from-appointment";
 import {
-  buildNaturalCareerTimeline,
+  buildCareerTimeline,
   fractionToNextHireAnniversary,
 } from "@/lib/career-timeline";
 import { calculateDeductions } from "@/lib/deductions";
@@ -374,55 +374,41 @@ export function SalaryCalculator() {
     [currentMonthly, allowances.allowancesTotal, married, children, age],
   );
 
-  const naturalTimeline = useMemo(() => {
-    const naturalState =
-      entryMode === "appointment" && naturalAppointment.valid
+  const careerTimeline = useMemo(() => {
+    const currentState = {
+      grade,
+      stage,
+      yearsInGrade,
+      totalServiceYears: totalService,
+      age,
+    };
+    const withoutThanksState =
+      entryMode === "appointment" &&
+      naturalAppointment.valid &&
+      thanksPreview.totalMonths > 0
         ? naturalAppointment.state
-        : {
-            grade,
-            stage,
-            yearsInGrade,
-            totalServiceYears: totalService,
-            age,
-          };
+        : null;
     const fraction =
       entryMode === "appointment" &&
       naturalAppointment.hireDate &&
       asOf
         ? fractionToNextHireAnniversary(naturalAppointment.hireDate, asOf)
         : 0.5;
-    return buildNaturalCareerTimeline({
-      naturalState,
+    return buildCareerTimeline({
+      currentState,
+      withoutThanksState,
       fractionToNextAnniversary: fraction,
     });
   }, [
     entryMode,
     naturalAppointment,
+    thanksPreview.totalMonths,
     grade,
     stage,
     yearsInGrade,
     totalService,
     age,
     asOf,
-  ]);
-
-  const withThanksPosition = useMemo(() => {
-    if (thanksPreview.totalMonths <= 0) return null;
-    if (
-      entryMode === "appointment" &&
-      naturalAppointment.valid &&
-      (naturalAppointment.state.grade !== grade ||
-        naturalAppointment.state.stage !== stage)
-    ) {
-      return { grade, stage };
-    }
-    return null;
-  }, [
-    thanksPreview.totalMonths,
-    entryMode,
-    naturalAppointment,
-    grade,
-    stage,
   ]);
 
   const startState = useMemo(
@@ -910,8 +896,7 @@ export function SalaryCalculator() {
               allowanceLines={allowances.lines}
               allowancesTotal={allowances.allowancesTotal}
               deductions={deductions}
-              timeline={naturalTimeline}
-              withThanksPosition={withThanksPosition}
+              timeline={careerTimeline}
               ministryName={ministry.nameAr}
             />
 

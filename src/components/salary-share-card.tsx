@@ -16,10 +16,10 @@ function nodeAccent(kind: TimelineNode["kind"]) {
 
 function TimelineGraphic({
   nodes,
-  withThanks,
+  withoutThanks,
 }: {
   nodes: TimelineNode[];
-  withThanks?: { grade: GradeId; stage: number } | null;
+  withoutThanks?: { grade: GradeId; stage: number } | null;
 }) {
   return (
     <div className="space-y-4">
@@ -28,17 +28,15 @@ function TimelineGraphic({
           مسار الدرجة والمرتبة
         </p>
         <span className="text-xs text-[color:var(--ink-soft)]">
-          بدون كتب شكر
+          من وضعك الحالي
         </span>
       </div>
 
-      {withThanks &&
-      (withThanks.grade !== nodes[0]?.grade ||
-        withThanks.stage !== nodes[0]?.stage) ? (
+      {withoutThanks ? (
         <p className="rounded-xl bg-[color:var(--leaf-soft)] px-3 py-2 text-xs leading-6 text-[color:var(--leaf)]">
-          بفضل كتب الشكر أصبحت حالياً في الدرجة{" "}
-          {getGradeName(withThanks.grade)} — المرتبة {formatIqd(withThanks.stage)}{" "}
-          (أسرع من المسار الطبيعي أدناه).
+          بدون كتب الشكر كان موضعك الطبيعي: الدرجة{" "}
+          {getGradeName(withoutThanks.grade)} — المرتبة{" "}
+          {formatIqd(withoutThanks.stage)}.
         </p>
       ) : null}
 
@@ -96,7 +94,6 @@ export function SalaryShareCard({
   allowancesTotal,
   deductions,
   timeline,
-  withThanksPosition,
   ministryName,
 }: {
   grade: GradeId;
@@ -106,7 +103,6 @@ export function SalaryShareCard({
   allowancesTotal: number;
   deductions: DeductionResult;
   timeline: CareerTimeline;
-  withThanksPosition?: { grade: GradeId; stage: number } | null;
   ministryName: string;
 }) {
   const cardRef = useRef<HTMLElement>(null);
@@ -342,7 +338,7 @@ export function SalaryShareCard({
           <div className="rounded-2xl border border-[color:var(--line)] bg-white/90 p-4">
             <TimelineGraphic
               nodes={timeline.nodes}
-              withThanks={withThanksPosition}
+              withoutThanks={timeline.withoutThanks}
             />
           </div>
         </div>
