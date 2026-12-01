@@ -333,6 +333,32 @@ export function SalaryShareCard({
                 </tbody>
               </table>
             </div>
+
+            <details className="rounded-2xl border border-[color:var(--line)] bg-white/95 p-4">
+              <summary className="cursor-pointer text-sm font-bold text-[color:var(--ink)]">
+                تفاصيل احتساب ضريبة الدخل
+              </summary>
+              <div className="mt-3 space-y-2 text-xs leading-6 text-[color:var(--ink-soft)]">
+                <p>
+                  إعفاء مخصصات: {formatIqd(deductions.exemptAllowancesMonthlyIqd)}{" "}
+                  شهرياً (حد 30% من الاسمي) — الخاضع منها{" "}
+                  {formatIqd(deductions.taxableAllowancesMonthlyIqd)} شهرياً.
+                </p>
+                <ul className="space-y-1">
+                  {deductions.taxSteps.map((step) => (
+                    <li
+                      key={step.id}
+                      className="flex items-start justify-between gap-3 border-t border-[color:var(--line)]/70 pt-1"
+                    >
+                      <span>{step.label}</span>
+                      <span className="shrink-0 tabular-nums font-semibold text-[color:var(--ink)]">
+                        {formatIqd(step.amountIqd)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </details>
           </div>
 
           <div className="rounded-2xl border border-[color:var(--line)] bg-white/90 p-4">
