@@ -1,11 +1,30 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  calculateAllowances,
+  CERTIFICATES,
+  CertificateId,
+  DANGER_OPTIONS,
+  DangerId,
+  ENGINEERING_OPTIONS,
+  EngineeringId,
+  GEO_OPTIONS,
+  GeoId,
+  MAX_CHILDREN,
+  MINISTRIES,
+  MinistryId,
+  POSITIONS,
+  PositionId,
+  UNIVERSITY_OPTIONS,
+  UniversityServiceId,
+} from "@/lib/allowances";
 import {
   approximateLast36Months,
   calculateFiveYearLeave,
@@ -19,6 +38,10 @@ import {
   yearsUntilMandatoryRetirement,
 } from "@/lib/calculations";
 import {
+  buildDateString,
+  resolveFromAppointment,
+} from "@/lib/career-from-appointment";
+import {
   EARLY_RETIRE_AGE,
   EARLY_RETIRE_SERVICE,
   GradeId,
@@ -28,6 +51,8 @@ import {
   MIN_PENSION_SERVICE_YEARS,
   SALARY_SCALE,
 } from "@/lib/salary-data";
+
+type EntryMode = "manual" | "appointment";
 
 function Money({
   label,
@@ -86,7 +111,7 @@ function NumberStepper({
       <div className="flex items-center justify-between gap-3">
         <Label className="text-base text-[color:var(--ink)]">{label}</Label>
         <span className="rounded-full bg-[color:var(--leaf-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--leaf)]">
-          {value}
+          {formatIqd(value)}
           {suffix ? ` ${suffix}` : ""}
         </span>
       </div>
@@ -127,19 +152,138 @@ function NumberStepper({
   );
 }
 
+function ChoiceGrid<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { id: T; nameAr: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <Label className="text-base">{label}</Label>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {options.map((opt) => {
+          const active = value === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChange(opt.id)}
+              className={`rounded-xl border px-3 py-3 text-right text-sm font-semibold transition ${
+                active
+                  ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white"
+                  : "border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:border-[color:var(--leaf)]"
+              }`}
+            >
+              {opt.nameAr}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function SalaryCalculator() {
+  const [entryMode, setEntryMode] = useState<EntryMode>("appointment");
   const [grade, setGrade] = useState<GradeId>(7);
   const [stage, setStage] = useState(1);
   const [yearsInGrade, setYearsInGrade] = useState(0);
   const [totalService, setTotalService] = useState(5);
   const [age, setAge] = useState(30);
+  const [certificateId, setCertificateId] =
+    useState<CertificateId>("bachelor");
+  const [hireYear, setHireYear] = useState(2018);
+  const [hireMonth, setHireMonth] = useState(1);
+  const [hireDay, setHireDay] = useState(1);
+  const [ministryId, setMinistryId] = useState<MinistryId>("general");
+  const [positionId, setPositionId] = useState<PositionId>("none");
+  const [geoId, setGeoId] = useState<GeoId>("governorate");
+  const [dangerId, setDangerId] = useState<DangerId>("none");
+  const [engineeringId, setEngineeringId] = useState<EngineeringId>("none");
+  const [universityId, setUniversityId] =
+    useState<UniversityServiceId>("none");
+  const [married, setMarried] = useState(false);
+  const [children, setChildren] = useState(0);
   const [futureYears, setFutureYears] = useState(5);
   const [retireInYears, setRetireInYears] = useState(0);
   const [leaveOption, setLeaveOption] = useState<LeaveOption>("five");
   const [showScale, setShowScale] = useState(false);
+  const [asOf, setAsOf] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setAsOf(new Date());
+  }, []);
+
+  const hireDateStr = buildDateString(hireYear, hireMonth, hireDay);
+
+  const appointment = useMemo(
+    () =>
+      resolveFromAppointment({
+        hireDateStr,
+        certificateId,
+        age,
+        asOf: asOf ?? undefined,
+      }),
+    [hireDateStr, certificateId, age, asOf],
+  );
+
+  useEffect(() => {
+    if (entryMode !== "appointment" || !appointment.valid) return;
+    setGrade(appointment.state.grade);
+    setStage(appointment.state.stage);
+    setYearsInGrade(appointment.state.yearsInGrade);
+    setTotalService(appointment.state.totalServiceYears);
+  }, [entryMode, appointment]);
+
+  useEffect(() => {
+    const ministry = MINISTRIES.find((m) => m.id === ministryId)!;
+    setDangerId(ministry.defaultDanger);
+    setUniversityId(ministry.defaultUniversity);
+    if (ministryId === "construction" && engineeringId === "none") {
+      setEngineeringId("hq");
+    }
+    if (
+      ministryId !== "construction" &&
+      (engineeringId === "hq" || engineeringId === "site")
+    ) {
+      // keep user choice if they already set engineering elsewhere
+    }
+  }, [ministryId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentMonthly = getNominalSalary(grade, stage);
-  const currentYearly = yearlyIncome(currentMonthly);
+  const allowances = useMemo(
+    () =>
+      calculateAllowances({
+        nominalIqd: currentMonthly,
+        certificateId,
+        positionId,
+        geoId,
+        dangerId,
+        engineeringId,
+        universityId,
+        ministryId,
+        married,
+        children,
+      }),
+    [
+      currentMonthly,
+      certificateId,
+      positionId,
+      geoId,
+      dangerId,
+      engineeringId,
+      universityId,
+      ministryId,
+      married,
+      children,
+    ],
+  );
 
   const startState = useMemo(
     () => ({
@@ -157,6 +301,33 @@ export function SalaryCalculator() {
     [startState, futureYears],
   );
   const futureEnd = future[future.length - 1]!;
+  const futureAllowances = useMemo(
+    () =>
+      calculateAllowances({
+        nominalIqd: futureEnd.monthlySalaryIqd,
+        certificateId,
+        positionId,
+        geoId,
+        dangerId,
+        engineeringId,
+        universityId,
+        ministryId,
+        married,
+        children,
+      }),
+    [
+      futureEnd.monthlySalaryIqd,
+      certificateId,
+      positionId,
+      geoId,
+      dangerId,
+      engineeringId,
+      universityId,
+      ministryId,
+      married,
+      children,
+    ],
+  );
 
   const yearsToMandatory = yearsUntilMandatoryRetirement(age);
   const effectiveRetireYears =
@@ -188,6 +359,7 @@ export function SalaryCalculator() {
   );
 
   const gradeMeta = SALARY_SCALE.find((g) => g.id === grade)!;
+  const ministry = MINISTRIES.find((m) => m.id === ministryId)!;
 
   return (
     <div className="space-y-10">
@@ -197,87 +369,306 @@ export function SalaryCalculator() {
             الخطوة 1
           </Badge>
           <h2 className="text-xl font-bold text-[color:var(--ink)] sm:text-2xl">
-            أدخل بياناتك الوظيفية
+            كيف تريد إدخال بياناتك؟
+          </h2>
+        </div>
+
+        <div className="mb-6 grid gap-3 sm:grid-cols-2">
+          <Button
+            type="button"
+            className={`h-auto rounded-xl py-4 text-base ${
+              entryMode === "appointment"
+                ? "bg-[color:var(--leaf)] hover:bg-[color:var(--leaf)]"
+                : "border border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:bg-white"
+            }`}
+            variant={entryMode === "appointment" ? "default" : "outline"}
+            onClick={() => setEntryMode("appointment")}
+          >
+            من تاريخ التعيين والشهادة
+            <span className="mt-1 block text-xs font-normal opacity-90">
+              التطبيق يحسب درجتك وراتبك الآن
+            </span>
+          </Button>
+          <Button
+            type="button"
+            className={`h-auto rounded-xl py-4 text-base ${
+              entryMode === "manual"
+                ? "bg-[color:var(--leaf)] hover:bg-[color:var(--leaf)]"
+                : "border border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:bg-white"
+            }`}
+            variant={entryMode === "manual" ? "default" : "outline"}
+            onClick={() => setEntryMode("manual")}
+          >
+            أعرف درجتي ومرتبتي
+            <span className="mt-1 block text-xs font-normal opacity-90">
+              أدخلها يدوياً من أمر التعيين
+            </span>
+          </Button>
+        </div>
+
+        <div className="space-y-6">
+          <ChoiceGrid
+            label="شهادتك عند التعيين"
+            value={certificateId}
+            options={CERTIFICATES}
+            onChange={setCertificateId}
+          />
+
+          {entryMode === "appointment" ? (
+            <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--sand)]/80 p-4">
+              <Label className="text-base">تاريخ التعيين</Label>
+              <p className="text-sm text-[color:var(--ink-soft)]">
+                اكتب اليوم والشهر والسنة، أو استخدم التقويم.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div>
+                  <Label className="text-xs">اليوم</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={hireDay}
+                    onChange={(e) =>
+                      setHireDay(
+                        Math.min(31, Math.max(1, Number(e.target.value) || 1)),
+                      )
+                    }
+                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">الشهر</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={hireMonth}
+                    onChange={(e) =>
+                      setHireMonth(
+                        Math.min(12, Math.max(1, Number(e.target.value) || 1)),
+                      )
+                    }
+                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">السنة</Label>
+                  <Input
+                    type="number"
+                    min={1960}
+                    max={2100}
+                    value={hireYear}
+                    onChange={(e) =>
+                      setHireYear(
+                        Math.min(
+                          2100,
+                          Math.max(1960, Number(e.target.value) || 2000),
+                        ),
+                      )
+                    }
+                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">أو من التقويم</Label>
+                  <Input
+                    type="date"
+                    value={hireDateStr}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (!v) return;
+                      const [y, m, d] = v.split("-").map(Number);
+                      if (y) setHireYear(y);
+                      if (m) setHireMonth(m);
+                      if (d) setHireDay(d);
+                    }}
+                    className="mt-1 h-12 rounded-xl border-[color:var(--line)] bg-white text-base"
+                  />
+                </div>
+              </div>
+
+              {appointment.error ? (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  {appointment.error}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[color:var(--leaf)]/30 bg-white p-4 text-sm leading-7 text-[color:var(--ink)]">
+                  <p className="font-bold">نتيجتك الآن (تقديرية):</p>
+                  <p>
+                    الدرجة {getGradeName(appointment.state.grade)} — المرتبة{" "}
+                    {formatIqd(appointment.state.stage)} — خدمة{" "}
+                    {formatIqd(appointment.yearsOfService)} سنة
+                  </p>
+                  <p>
+                    الراتب الاسمي: {formatIqd(appointment.nominalIqd)} دينار
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="space-y-3">
+                <Label className="text-base">اضغط على درجتك الوظيفية</Label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {SALARY_SCALE.map((g) => {
+                    const active = grade === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setGrade(g.id)}
+                        className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
+                          active
+                            ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white shadow-md"
+                            : "border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:border-[color:var(--leaf)]"
+                        }`}
+                      >
+                        الدرجة {g.nameAr}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-sm text-[color:var(--ink-soft)]">
+                  العلاوة السنوية: {formatIqd(gradeMeta.allowance * 1000)} دينار
+                  — مدة الترفيع: {formatIqd(gradeMeta.promotionYears)} سنوات
+                </p>
+              </div>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <NumberStepper
+                  label="المرتبة داخل الدرجة"
+                  value={stage}
+                  min={1}
+                  max={11}
+                  onChange={setStage}
+                />
+                <NumberStepper
+                  label="سنوات خدمتك في هذه الدرجة"
+                  value={yearsInGrade}
+                  min={0}
+                  max={15}
+                  onChange={setYearsInGrade}
+                  suffix="سنة"
+                />
+                <NumberStepper
+                  label="إجمالي سنوات الخدمة"
+                  value={totalService}
+                  min={0}
+                  max={45}
+                  onChange={setTotalService}
+                  suffix="سنة"
+                />
+              </div>
+            </>
+          )}
+
+          <NumberStepper
+            label="عمرك الحالي"
+            value={age}
+            min={18}
+            max={70}
+            onChange={setAge}
+            suffix="سنة"
+          />
+        </div>
+      </section>
+
+      <section className="reveal-up delay-1 rounded-[1.75rem] border border-[color:var(--line)] bg-white/75 p-5 sm:p-8">
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <Badge className="bg-[color:var(--gold)] text-[color:var(--ink)] hover:bg-[color:var(--gold)]">
+            الخطوة 2
+          </Badge>
+          <h2 className="text-xl font-bold text-[color:var(--ink)] sm:text-2xl">
+            المخصصات حسب وزارتك ووضعك
           </h2>
         </div>
 
         <div className="space-y-6">
-          <div className="space-y-3">
-            <Label className="text-base">اضغط على درجتك الوظيفية</Label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {SALARY_SCALE.map((g) => {
-                const active = grade === g.id;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setGrade(g.id)}
-                    className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
-                      active
-                        ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white shadow-md"
-                        : "border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:border-[color:var(--leaf)]"
-                    }`}
-                  >
-                    الدرجة {g.nameAr}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-sm text-[color:var(--ink-soft)]">
-              العلاوة السنوية: {formatIqd(gradeMeta.allowance * 1000)} دينار —
-              مدة الترفيع: {gradeMeta.promotionYears} سنوات — يبدأ الراتب من{" "}
-              {formatIqd(gradeMeta.stages[0]! * 1000)} دينار
-            </p>
-          </div>
+          <ChoiceGrid
+            label="جهة العمل / الوزارة"
+            value={ministryId}
+            options={MINISTRIES}
+            onChange={setMinistryId}
+          />
+          <p className="rounded-2xl bg-[color:var(--sand)] p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
+            {ministry.hint}
+          </p>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <NumberStepper
-              label="المرتبة داخل الدرجة"
-              value={stage}
-              min={1}
-              max={11}
-              onChange={setStage}
+            <ChoiceGrid
+              label="المنصب الإشرافي"
+              value={positionId}
+              options={POSITIONS}
+              onChange={setPositionId}
             />
-            <NumberStepper
-              label="سنوات خدمتك في هذه الدرجة"
-              value={yearsInGrade}
-              min={0}
-              max={15}
-              onChange={setYearsInGrade}
-              suffix="سنة"
+            <ChoiceGrid
+              label="الموقع الجغرافي"
+              value={geoId}
+              options={GEO_OPTIONS}
+              onChange={setGeoId}
             />
-            <NumberStepper
-              label="إجمالي سنوات الخدمة"
-              value={totalService}
-              min={0}
-              max={45}
-              onChange={setTotalService}
-              suffix="سنة"
+            <ChoiceGrid
+              label="الخطورة المهنية"
+              value={dangerId}
+              options={DANGER_OPTIONS}
+              onChange={setDangerId}
             />
-            <NumberStepper
-              label="عمرك الحالي"
-              value={age}
-              min={18}
-              max={70}
-              onChange={setAge}
-              suffix="سنة"
+            <ChoiceGrid
+              label="المخصصات الهندسية"
+              value={engineeringId}
+              options={ENGINEERING_OPTIONS}
+              onChange={setEngineeringId}
             />
-          </div>
-
-          <div className="rounded-2xl bg-[color:var(--sand)] p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
-            لا تحتاج معرفة تقنية: اختر درجتك كما في أمر التعيين أو قسيمة الراتب،
-            ثم حرّك الأرقام الكبيرة بأزرار (+) و (−). النتائج تتحدث فوراً.
+            <ChoiceGrid
+              label="الخدمة الجامعية"
+              value={universityId}
+              options={UNIVERSITY_OPTIONS}
+              onChange={setUniversityId}
+            />
+            <div className="space-y-4">
+              <Label className="text-base">الحالة الاجتماعية</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMarried(false)}
+                  className={`rounded-xl border px-3 py-3 text-sm font-semibold ${
+                    !married
+                      ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white"
+                      : "border-[color:var(--line)] bg-white"
+                  }`}
+                >
+                  أعزب / غير مستحق إعالة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMarried(true)}
+                  className={`rounded-xl border px-3 py-3 text-sm font-semibold ${
+                    married
+                      ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white"
+                      : "border-[color:var(--line)] bg-white"
+                  }`}
+                >
+                  متزوج / مستحق إعالة
+                </button>
+              </div>
+              <NumberStepper
+                label="عدد الأطفال المستحقين (حتى 4)"
+                value={children}
+                min={0}
+                max={MAX_CHILDREN}
+                onChange={setChildren}
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="reveal-up delay-1">
+      <section className="reveal-up delay-2">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Badge className="bg-[color:var(--river)] text-white hover:bg-[color:var(--river)]">
-            الخطوة 2
+            الخطوة 3
           </Badge>
           <h2 className="text-xl font-bold text-[color:var(--ink)] sm:text-2xl">
-            ماذا تريد أن تعرف؟
+            النتائج
           </h2>
         </div>
 
@@ -285,7 +676,7 @@ export function SalaryCalculator() {
           <TabsList className="mb-5 grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-4">
             {(
               [
-                ["now", "راتبي الآن"],
+                ["now", "راتبي الكلي"],
                 ["future", "بعد سنوات"],
                 ["retire", "التقاعد"],
                 ["leave", "إجازة 5 سنوات"],
@@ -304,20 +695,75 @@ export function SalaryCalculator() {
           <TabsContent value="now" className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Money
-                label="راتبك الاسمي الشهري"
+                label="الراتب الاسمي"
                 amount={currentMonthly}
-                emphasis
-                hint={`الدرجة ${getGradeName(grade)} — المرتبة ${stage}`}
+                hint={`الدرجة ${getGradeName(grade)} — المرتبة ${formatIqd(stage)}`}
               />
               <Money
-                label="دخلك السنوي من الراتب الاسمي"
-                amount={currentYearly}
-                hint="الشهر × 12 (بدون مخصصات)"
+                label="مجموع المخصصات"
+                amount={allowances.allowancesTotal}
+              />
+              <Money
+                label="الراتب الكلي الشهري"
+                amount={allowances.totalSalaryIqd}
+                emphasis
+              />
+              <Money
+                label="الدخل السنوي الكلي"
+                amount={yearlyIncome(allowances.totalSalaryIqd)}
               />
             </div>
-            <p className="text-sm leading-7 text-[color:var(--ink-soft)]">
-              {LEGAL_NOTES.allowancesNote}
-            </p>
+
+            <div className="overflow-x-auto rounded-2xl border border-[color:var(--line)] bg-white/70">
+              <table className="min-w-full text-sm">
+                <thead className="bg-[color:var(--sand)]">
+                  <tr>
+                    <th className="px-3 py-3 text-right">البند</th>
+                    <th className="px-3 py-3 text-right">المبلغ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t border-[color:var(--line)]">
+                    <td className="px-3 py-2">الراتب الاسمي</td>
+                    <td className="px-3 py-2">{formatIqd(currentMonthly)}</td>
+                  </tr>
+                  {allowances.lines.map((line) => (
+                    <tr
+                      key={line.id}
+                      className="border-t border-[color:var(--line)]"
+                    >
+                      <td className="px-3 py-2">{line.label}</td>
+                      <td className="px-3 py-2">
+                        {formatIqd(line.amountIqd)}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="border-t border-[color:var(--line)] font-bold">
+                    <td className="px-3 py-2">المجموع</td>
+                    <td className="px-3 py-2">
+                      {formatIqd(allowances.totalSalaryIqd)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="space-y-2 rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
+              {allowances.notes.map((note) => (
+                <li key={note} className="flex gap-2">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--gold)]" />
+                  <span>{note}</span>
+                </li>
+              ))}
+              {entryMode === "appointment"
+                ? appointment.notes.map((note) => (
+                    <li key={note} className="flex gap-2">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--river)]" />
+                      <span>{note}</span>
+                    </li>
+                  ))
+                : null}
+            </ul>
           </TabsContent>
 
           <TabsContent value="future" className="space-y-5">
@@ -331,14 +777,15 @@ export function SalaryCalculator() {
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Money
-                label={`راتبك بعد ${futureYears} سنة`}
+                label={`الراتب الاسمي بعد ${formatIqd(futureYears)} سنة`}
                 amount={futureEnd.monthlySalaryIqd}
-                emphasis
-                hint={`الدرجة ${getGradeName(futureEnd.grade)} — المرتبة ${futureEnd.stage}`}
+                hint={`الدرجة ${getGradeName(futureEnd.grade)} — المرتبة ${formatIqd(futureEnd.stage)}`}
               />
               <Money
-                label="الدخل السنوي المتوقع"
-                amount={yearlyIncome(futureEnd.monthlySalaryIqd)}
+                label="الراتب الكلي المتوقع"
+                amount={futureAllowances.totalSalaryIqd}
+                emphasis
+                hint="بافتراض بقاء نفس المخصصات"
               />
             </div>
             <div className="overflow-x-auto rounded-2xl border border-[color:var(--line)] bg-white/70">
@@ -348,7 +795,9 @@ export function SalaryCalculator() {
                     <th className="px-3 py-3 text-right font-semibold">السنة</th>
                     <th className="px-3 py-3 text-right font-semibold">الدرجة</th>
                     <th className="px-3 py-3 text-right font-semibold">المرتبة</th>
-                    <th className="px-3 py-3 text-right font-semibold">الراتب</th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      الاسمي
+                    </th>
                     <th className="px-3 py-3 text-right font-semibold">حدث</th>
                   </tr>
                 </thead>
@@ -376,10 +825,6 @@ export function SalaryCalculator() {
                 </tbody>
               </table>
             </div>
-            <p className="text-sm leading-7 text-[color:var(--ink-soft)]">
-              المسار تقديري: يفترض منح العلاوة السنوية والترفيع عند استحقاق المدة.
-              الترفيع الفعلي يعتمد على توفر الدرجة الشاغرة وموافقة الدائرة.
-            </p>
           </TabsContent>
 
           <TabsContent value="retire" className="space-y-5">
@@ -388,9 +833,9 @@ export function SalaryCalculator() {
               <strong className="text-[color:var(--ink)]">
                 {MANDATORY_RETIREMENT_AGE} سنة
               </strong>
-              . يمكنك طلب التقاعد مبكراً إذا بلغ عمرك {EARLY_RETIRE_AGE} أو خدمتك{" "}
-              {EARLY_RETIRE_SERVICE} سنة. الراتب التقاعدي يُصرف عادة بعد خدمة{" "}
-              {MIN_PENSION_SERVICE_YEARS} سنة وعمر {MIN_PENSION_AGE} سنة.
+              . للإحالة الاختيارية: عمر {EARLY_RETIRE_AGE} أو خدمة{" "}
+              {EARLY_RETIRE_SERVICE} سنة. الراتب التقاعدي يُحسب من الراتب الاسمي
+              (بدون مخصصات) وفق القانون.
             </div>
 
             <NumberStepper
@@ -406,7 +851,7 @@ export function SalaryCalculator() {
               <Money
                 label="آخر راتب اسمي قبل التقاعد"
                 amount={pension.lastSalaryIqd}
-                hint={`بعد ${effectiveRetireYears} سنة — عمر تقريبي ${retireEnd.age} وخدمة ${retireEnd.totalServiceYears}`}
+                hint={`بعد ${formatIqd(effectiveRetireYears)} سنة — عمر ${formatIqd(retireEnd.age)} وخدمة ${formatIqd(retireEnd.totalServiceYears)}`}
               />
               <Money
                 label="الراتب التقاعدي الشهري التقديري"
@@ -421,6 +866,11 @@ export function SalaryCalculator() {
               <Money
                 label="معدل الراتب المستخدم"
                 amount={pension.averageSalaryIqd}
+                hint={
+                  pension.payableNow
+                    ? `مستوفٍ لشروط الصرف (عمر ${MIN_PENSION_AGE}+ وخدمة ${MIN_PENSION_SERVICE_YEARS}+)`
+                    : `الصرف عادة بعد عمر ${MIN_PENSION_AGE} وخدمة ${MIN_PENSION_SERVICE_YEARS}`
+                }
               />
             </div>
 
@@ -436,8 +886,8 @@ export function SalaryCalculator() {
 
           <TabsContent value="leave" className="space-y-5">
             <div className="rounded-2xl bg-[color:var(--sand)] p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
-              {LEGAL_NOTES.leaveLaw}. يشترط أن تكون على الملاك الدائم ولديك خدمة
-              فعلية لا تقل عن سنتين.
+              {LEGAL_NOTES.leaveLaw}. أثناء الإجازة يُصرف عادة الراتب الاسمي فقط
+              (بدون مخصصات).
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -471,8 +921,7 @@ export function SalaryCalculator() {
 
             {!leave.eligible ? (
               <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
-                خدمتك الحالية أقل من سنتين، لذلك قد لا تستحق الإجازة بعد. غيّر
-                إجمالي سنوات الخدمة إن كانت بياناتك مختلفة.
+                خدمتك الحالية أقل من سنتين، لذلك قد لا تستحق الإجازة بعد.
               </div>
             ) : null}
 
@@ -484,7 +933,7 @@ export function SalaryCalculator() {
               />
               {leaveOption === "five_plus_renewal" ? (
                 <Money
-                  label="الراتب الشهري خلال مدة التجديد"
+                  label="خلال مدة التجديد"
                   amount={leave.monthlyDuringRenewalIqd}
                   hint="نصف الراتب الاسمي"
                 />
@@ -501,20 +950,11 @@ export function SalaryCalculator() {
                 />
               ) : null}
             </div>
-
-            <ul className="space-y-2 rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
-              {leave.notes.map((note) => (
-                <li key={note} className="flex gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--gold)]" />
-                  <span>{note}</span>
-                </li>
-              ))}
-            </ul>
           </TabsContent>
         </Tabs>
       </section>
 
-      <section className="reveal-up delay-2 rounded-[1.75rem] border border-[color:var(--line)] bg-white/70 p-5 sm:p-7">
+      <section className="reveal-up delay-3 rounded-[1.75rem] border border-[color:var(--line)] bg-white/70 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold text-[color:var(--ink)]">
             جدول سلم الرواتب المعتمد
@@ -531,7 +971,6 @@ export function SalaryCalculator() {
         <p className="mt-3 text-sm leading-7 text-[color:var(--ink-soft)]">
           {LEGAL_NOTES.dataNote}
         </p>
-
         {showScale ? (
           <div className="mt-5 overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -542,7 +981,7 @@ export function SalaryCalculator() {
                   <th className="px-3 py-3 text-right">الترفيع</th>
                   {Array.from({ length: 11 }, (_, i) => (
                     <th key={i} className="px-2 py-3 text-right">
-                      م{i + 1}
+                      م{formatIqd(i + 1)}
                     </th>
                   ))}
                 </tr>
@@ -569,27 +1008,27 @@ export function SalaryCalculator() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-[color:var(--ink-soft)]">
-              الأرقام في الجدول بألف دينار عراقي (مثلاً 910 = 910,000 دينار).
-            </p>
           </div>
         ) : null}
       </section>
 
-      <section className="reveal-up delay-3 rounded-[1.75rem] border border-dashed border-[color:var(--line)] bg-[color:var(--sand)]/70 p-5 text-sm leading-7 text-[color:var(--ink-soft)] sm:p-7">
+      <section className="rounded-[1.75rem] border border-dashed border-[color:var(--line)] bg-[color:var(--sand)]/70 p-5 text-sm leading-7 text-[color:var(--ink-soft)] sm:p-7">
         <h2 className="mb-3 text-lg font-bold text-[color:var(--ink)]">
-          المصادر القانونية المعتمدة في الحاسبة
+          المصادر القانونية
         </h2>
         <ul className="space-y-2">
           <li>• {LEGAL_NOTES.salaryLaw}</li>
           <li>• {LEGAL_NOTES.retirementLaw}</li>
           <li>• {LEGAL_NOTES.leaveLaw}</li>
+          <li>
+            • مخصصات الشهادة/المنصب/الموقع/الخطورة والإعالة: المواد 10–14 و16 من
+            قانون 22 لسنة 2008
+          </li>
+          <li>• المخصصات الهندسية: قرار مجلس الوزراء 233 لسنة 2008</li>
+          <li>
+            • مخصص تربية مقطوع 300 ألف: تعديل قانون وزارة التربية لسنة 2025
+          </li>
         </ul>
-        <p className="mt-4">
-          هذه أداة تقديرية للتوعية، ولا تغني عن قسيمة الراتب الرسمية أو قرار هيئة
-          التقاعد الوطنية. المخصصات والقرارات الخاصة بالوزارة قد تغيّر الراتب
-          الكلي.
-        </p>
       </section>
     </div>
   );
