@@ -42,6 +42,11 @@ import {
   buildDateString,
   resolveFromAppointment,
 } from "@/lib/career-from-appointment";
+import {
+  buildNaturalCareerTimeline,
+  fractionToNextHireAnniversary,
+} from "@/lib/career-timeline";
+import { calculateDeductions } from "@/lib/deductions";
 import { calculateThanksAcceleration } from "@/lib/thanks-letters";
 import {
   EARLY_RETIRE_AGE,
@@ -53,6 +58,7 @@ import {
   MIN_PENSION_SERVICE_YEARS,
   SALARY_SCALE,
 } from "@/lib/salary-data";
+import { SalaryShareCard } from "@/components/salary-share-card";
 
 type EntryMode = "manual" | "appointment";
 
@@ -262,6 +268,18 @@ export function SalaryCalculator() {
     [hireDateStr, certificateId, age, asOf, thanksPreview.totalMonths],
   );
 
+  const naturalAppointment = useMemo(
+    () =>
+      resolveFromAppointment({
+        hireDateStr,
+        certificateId,
+        age,
+        asOf: asOf ?? undefined,
+        thanksMonths: 0,
+      }),
+    [hireDateStr, certificateId, age, asOf],
+  );
+
   useEffect(() => {
     if (entryMode !== "appointment" || !appointment.valid) return;
     setGrade(appointment.state.grade);
@@ -310,6 +328,69 @@ export function SalaryCalculator() {
       children,
     ],
   );
+
+  const deductions = useMemo(
+    () =>
+      calculateDeductions({
+        nominalIqd: currentMonthly,
+        allowancesTotalIqd: allowances.allowancesTotal,
+        married,
+        children,
+        age,
+      }),
+    [currentMonthly, allowances.allowancesTotal, married, children, age],
+  );
+
+  const naturalTimeline = useMemo(() => {
+    const naturalState =
+      entryMode === "appointment" && naturalAppointment.valid
+        ? naturalAppointment.state
+        : {
+            grade,
+            stage,
+            yearsInGrade,
+            totalServiceYears: totalService,
+            age,
+          };
+    const fraction =
+      entryMode === "appointment" &&
+      naturalAppointment.hireDate &&
+      asOf
+        ? fractionToNextHireAnniversary(naturalAppointment.hireDate, asOf)
+        : 0.5;
+    return buildNaturalCareerTimeline({
+      naturalState,
+      fractionToNextAnniversary: fraction,
+    });
+  }, [
+    entryMode,
+    naturalAppointment,
+    grade,
+    stage,
+    yearsInGrade,
+    totalService,
+    age,
+    asOf,
+  ]);
+
+  const withThanksPosition = useMemo(() => {
+    if (thanksPreview.totalMonths <= 0) return null;
+    if (
+      entryMode === "appointment" &&
+      naturalAppointment.valid &&
+      (naturalAppointment.state.grade !== grade ||
+        naturalAppointment.state.stage !== stage)
+    ) {
+      return { grade, stage };
+    }
+    return null;
+  }, [
+    thanksPreview.totalMonths,
+    entryMode,
+    naturalAppointment,
+    grade,
+    stage,
+  ]);
 
   const startState = useMemo(
     () => ({
@@ -887,7 +968,7 @@ export function SalaryCalculator() {
           </TabsList>
 
           <TabsContent value="now" className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Money
                 label="الراتب الاسمي"
                 amount={currentMonthly}
@@ -898,51 +979,36 @@ export function SalaryCalculator() {
                 amount={allowances.allowancesTotal}
               />
               <Money
-                label="الراتب الكلي الشهري"
-                amount={allowances.totalSalaryIqd}
-                emphasis
+                label="الاستقطاعات التلقائية"
+                amount={deductions.totalDeductionsMonthlyIqd}
+                hint="تقاعد 10% + ضريبة دخل"
               />
               <Money
-                label="الدخل السنوي الكلي"
-                amount={yearlyIncome(allowances.totalSalaryIqd)}
+                label="صافي الراتب الشهري"
+                amount={deductions.netMonthlyIqd}
+                emphasis
               />
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-[color:var(--line)] bg-white/70">
-              <table className="min-w-full text-sm">
-                <thead className="bg-[color:var(--sand)]">
-                  <tr>
-                    <th className="px-3 py-3 text-right">البند</th>
-                    <th className="px-3 py-3 text-right">المبلغ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-t border-[color:var(--line)]">
-                    <td className="px-3 py-2">الراتب الاسمي</td>
-                    <td className="px-3 py-2">{formatIqd(currentMonthly)}</td>
-                  </tr>
-                  {allowances.lines.map((line) => (
-                    <tr
-                      key={line.id}
-                      className="border-t border-[color:var(--line)]"
-                    >
-                      <td className="px-3 py-2">{line.label}</td>
-                      <td className="px-3 py-2">
-                        {formatIqd(line.amountIqd)}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="border-t border-[color:var(--line)] font-bold">
-                    <td className="px-3 py-2">المجموع</td>
-                    <td className="px-3 py-2">
-                      {formatIqd(allowances.totalSalaryIqd)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <SalaryShareCard
+              grade={grade}
+              stage={stage}
+              nominalIqd={currentMonthly}
+              allowanceLines={allowances.lines}
+              allowancesTotal={allowances.allowancesTotal}
+              deductions={deductions}
+              timeline={naturalTimeline}
+              withThanksPosition={withThanksPosition}
+              ministryName={ministry.nameAr}
+            />
 
             <ul className="space-y-2 rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
+              {deductions.notes.map((note) => (
+                <li key={note} className="flex gap-2">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--river)]" />
+                  <span>{note}</span>
+                </li>
+              ))}
               {allowances.notes.map((note) => (
                 <li key={note} className="flex gap-2">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--gold)]" />
@@ -952,7 +1018,7 @@ export function SalaryCalculator() {
               {entryMode === "appointment"
                 ? appointment.notes.map((note) => (
                     <li key={note} className="flex gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--river)]" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--leaf)]" />
                       <span>{note}</span>
                     </li>
                   ))
@@ -1213,6 +1279,15 @@ export function SalaryCalculator() {
         <ul className="space-y-2">
           <li>• {LEGAL_NOTES.salaryLaw}</li>
           <li>• {LEGAL_NOTES.retirementLaw}</li>
+          <li>
+            • التوقيفات التقاعدية 10% من الراتب الوظيفي يتحملها الموظف — المادة
+            17 من قانون التقاعد الموحد
+          </li>
+          <li>
+            • ضريبة الدخل: قانون 113 لسنة 1982 وتعليمات الاستقطاع المباشر رقم 1
+            لسنة 2007 (سماحات + شرائح 3%/5%/10%/15% + إعفاء مخصصات حتى 30% من
+            الراتب للقطاع العام)
+          </li>
           <li>• {LEGAL_NOTES.leaveLaw}</li>
           <li>
             • مخصصات الشهادة/المنصب/الموقع/الخطورة العامة والإعالة: المواد 10–14
