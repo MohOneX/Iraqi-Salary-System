@@ -384,9 +384,8 @@ export function SalaryShareCard({
               </summary>
               <div className="mt-3 space-y-2 text-xs leading-6 text-[color:var(--ink-soft)]">
                 <p>
-                  إعفاء مخصصات: {formatIqd(deductions.exemptAllowancesMonthlyIqd)}{" "}
-                  شهرياً (حد 30% من الاسمي) — الخاضع منها{" "}
-                  {formatIqd(deductions.taxableAllowancesMonthlyIqd)} شهرياً.
+                  وعاء الضريبة من الراتب الاسمي بعد طرح التوقيفات التقاعدية
+                  والسماح القانوني (المخصصات لا تُضاف للوعاء في هذا الاحتساب).
                 </p>
                 <ul className="space-y-1">
                   {deductions.taxSteps.map((step) => (

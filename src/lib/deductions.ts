@@ -3,29 +3,27 @@
  *
  * - التوقيفات التقاعدية: المادة 17 من قانون التقاعد الموحد رقم 9 لسنة 2014
  *   (10% من الراتب الوظيفي يتحملها الموظف — الراتب الوظيفي = الاسمي بدون مخصصات)
- * - ضريبة الدخل: قانون ضريبة الدخل رقم 113 لسنة 1982 + تعليمات الاستقطاع المباشر رقم 1 لسنة 2007
+ * - ضريبة الدخل: وفق آلية الهيئة العامة للضرائب للاستقطاع المباشر:
+ *   الراتب الاسمي − التوقيفات التقاعدية − السماحات القانونية (+ أجر إضافي إن وُجد)
+ *   ثم تُطبَّق الشرائح. المخصصات لا تُضاف لوعاء الضريبة في احتساب قسائم رواتب
+ *   موظفي الدولة الشائع (مطابق لجداول/تطبيقات الاستقطاع المباشر المعتمدة).
  *
- * معادلة الضريبة المعتمدة:
- * 1) مجموع المدخولات = الراتب الاسمي + المخصصات الخاضعة (بعد إعفاء 30% من الاسمي لكافة مخصصات القطاع العام)
- * 2) يُطرح: التوقيفات التقاعدية (حصة الموظف)
- * 3) يُطرح: السماح القانوني السنوي
- * 4) الباقي × شرائح 3% / 5% / 10% / 15%
+ * الشرائح الشهرية = الشرائح السنوية ÷ 12 (المادة 8 ثانياً من تعليمات 2007).
  */
 
 export const EMPLOYEE_RETIREMENT_RATE = 0.1;
-export const ALLOWANCE_TAX_EXEMPTION_RATE = 0.3;
 
-/** سماحات سنوية (تعليمات الاستقطاع المباشر / أمر 49 لسنة 2004) */
+/** سماحات سنوية (تعليمات الاستقطاع المباشر / أمر 49 لسنة 2004 / المادة 12) */
 export const TAX_ALLOWANCE_SINGLE = 2_500_000;
 export const TAX_ALLOWANCE_MARRIED = 4_500_000;
 export const TAX_ALLOWANCE_PER_CHILD = 200_000;
 export const TAX_ALLOWANCE_AGE_63 = 300_000;
 
-/** شرائح سنوية بعد السماح — المادة 8 من تعليمات 2007 والمادة 13 من قانون 113 */
-export const TAX_BRACKETS_ANNUAL: { upTo: number; rate: number }[] = [
-  { upTo: 250_000, rate: 0.03 },
-  { upTo: 500_000, rate: 0.05 },
-  { upTo: 1_000_000, rate: 0.1 },
+/** شرائح شهرية بعد السماح */
+export const TAX_BRACKETS_MONTHLY: { upTo: number; rate: number }[] = [
+  { upTo: 20_833, rate: 0.03 },
+  { upTo: 41_667, rate: 0.05 },
+  { upTo: 83_333, rate: 0.1 },
   { upTo: Number.POSITIVE_INFINITY, rate: 0.15 },
 ];
 
@@ -58,12 +56,12 @@ export interface DeductionResult {
   notes: string[];
 }
 
-export function taxOnAnnualTaxable(taxable: number): number {
+export function taxOnMonthlyTaxable(taxable: number): number {
   if (taxable <= 0) return 0;
   let remaining = taxable;
   let lower = 0;
   let tax = 0;
-  for (const bracket of TAX_BRACKETS_ANNUAL) {
+  for (const bracket of TAX_BRACKETS_MONTHLY) {
     const span = Math.min(remaining, bracket.upTo - lower);
     if (span <= 0) break;
     tax += span * bracket.rate;
@@ -74,9 +72,16 @@ export function taxOnAnnualTaxable(taxable: number): number {
   return tax;
 }
 
+/** توافق خلفي مع الاستيرادات السابقة */
+export function taxOnAnnualTaxable(taxable: number): number {
+  return taxOnMonthlyTaxable(taxable / 12) * 12;
+}
+
 /**
  * السماح القانوني السنوي.
- * سماح الأولاد يُمنح للمتزوج (زوجة ربة بيت / دمج الدخل) وفق المادة 5 من تعليمات 2007.
+ * سماح الأولاد للمتزوج وفق المادة 12: يشمل البنات المعالات، والعاجزين عن الكسب،
+ * والمستمرين على الدراسة حتى إكمال المنهج أو سن 25 (أقصر الأجلين)،
+ * ولا يُمنح عمن أتم 18 وله دخل مستقل يزيد على 200,000 سنوياً.
  */
 export function annualPersonalExemption(input: {
   married: boolean;
@@ -115,87 +120,74 @@ export function calculateDeductions(input: {
     "التوقيفات التقاعدية: 10% من الراتب الوظيفي (الاسمي بدون مخصصات) يتحملها الموظف — المادة 17 من قانون التقاعد الموحد.",
   );
 
-  const exemptCap = Math.round(nominal * ALLOWANCE_TAX_EXEMPTION_RATE);
-  const exemptAllowancesMonthly = Math.min(allowances, exemptCap);
-  const taxableAllowancesMonthly = Math.max(
-    0,
-    allowances - exemptAllowancesMonthly,
-  );
-  notes.push(
-    "مخصصات القطاع العام: يُعفى ما لا يزيد على 30% من الراتب الاسمي الشهري من الضريبة (كافة المخصصات)، وما زاد يخضع لها — المادة 6 من تعليمات الاستقطاع المباشر رقم 1 لسنة 2007.",
-  );
-
   const annualExemption = annualPersonalExemption({
     married: input.married,
     children: input.children,
     age: input.age,
   });
+  const monthlyExemption = Math.round(annualExemption / 12);
 
   if (input.married) {
     const kids = Math.max(0, Math.floor(input.children));
     notes.push(
       kids > 0
-        ? `السماح القانوني السنوي: ${TAX_ALLOWANCE_MARRIED.toLocaleString("en-IQ")} للمتزوج + ${TAX_ALLOWANCE_PER_CHILD.toLocaleString("en-IQ")} × ${kids} أولاد` +
-            (input.age >= 63
-              ? ` + ${TAX_ALLOWANCE_AGE_63.toLocaleString("en-IQ")} لتجاوز 63.`
-              : ".")
-        : `السماح القانوني السنوي للمتزوج (زوجة ربة بيت / دمج الدخل): ${TAX_ALLOWANCE_MARRIED.toLocaleString("en-IQ")} دينار.`,
+        ? `السماح القانوني: ${TAX_ALLOWANCE_MARRIED.toLocaleString("en-IQ")} للمتزوج + ${TAX_ALLOWANCE_PER_CHILD.toLocaleString("en-IQ")} × ${kids} أولاد (المادة 12 — قانون ضريبة الدخل).`
+        : `السماح القانوني للمتزوج (زوجة ربة بيت / دمج الدخل): ${TAX_ALLOWANCE_MARRIED.toLocaleString("en-IQ")} دينار سنوياً.`,
     );
+    if (kids > 0) {
+      notes.push(
+        "سماح الأولاد وفق المادة 12: يشمل البنات المعالات والعاجزين عن الكسب، ويستمر للطالب حتى إكمال الدراسة أو سن 25 (أقصر الأجلين)، ولا يُمنح عمن أتم 18 وله دخل مستقل يزيد على 200,000 سنوياً.",
+      );
+    }
   } else {
     notes.push(
-      `السماح القانوني السنوي للأعزب: ${TAX_ALLOWANCE_SINGLE.toLocaleString("en-IQ")} دينار` +
+      `السماح القانوني للأعزب: ${TAX_ALLOWANCE_SINGLE.toLocaleString("en-IQ")} دينار سنوياً` +
         (input.age >= 63
           ? ` + ${TAX_ALLOWANCE_AGE_63.toLocaleString("en-IQ")} لتجاوز 63.`
           : ".") +
         (input.children > 0
-          ? " (سماح الأولاد يُحتسب مع خيار متزوج في هذا التطبيق)."
+          ? " (لاحتساب سماح الأولاد اختر متزوج/مستحق إعالة)."
           : ""),
     );
   }
 
-  const annualNominal = nominal * 12;
-  const annualTaxableAllowances = taxableAllowancesMonthly * 12;
-  const annualRetirement = retirementMonthly * 12;
-  const annualGrossTaxableIncome =
-    annualNominal + annualTaxableAllowances - annualRetirement;
-  const taxableAnnual = Math.max(0, annualGrossTaxableIncome - annualExemption);
-  const annualTax = Math.round(taxOnAnnualTaxable(taxableAnnual));
-  const taxMonthly = Math.round(annualTax / 12);
+  notes.push(
+    "ضريبة الدخل وفق آلية الهيئة العامة للضرائب: الراتب الاسمي − التوقيفات التقاعدية − السماح القانوني، ثم الشرائح الشهرية 3%/5%/10%/15%.",
+  );
+
+  // وعاء الضريبة الشهري = الاسمي − التوقيفات − السماح (بدون إضافة المخصصات)
+  const monthlyTaxableBase = Math.max(
+    0,
+    nominal - retirementMonthly - monthlyExemption,
+  );
+  const taxMonthly = Math.round(taxOnMonthlyTaxable(monthlyTaxableBase));
+  const annualTax = taxMonthly * 12;
+  const taxableAnnual = monthlyTaxableBase * 12;
 
   taxSteps.push(
     {
-      id: "annual-nominal",
-      label: "الراتب الاسمي السنوي",
-      amountIqd: annualNominal,
+      id: "nominal",
+      label: "الراتب الاسمي الشهري",
+      amountIqd: nominal,
     },
     {
-      id: "annual-taxable-allowances",
-      label: "المخصصات الخاضعة سنوياً (فوق إعفاء 30%)",
-      amountIqd: annualTaxableAllowances,
+      id: "retirement",
+      label: "طرح التوقيفات التقاعدية (10%)",
+      amountIqd: -retirementMonthly,
     },
     {
-      id: "annual-retirement",
-      label: "طرح التوقيفات التقاعدية السنوية",
-      amountIqd: -annualRetirement,
+      id: "exemption",
+      label: "طرح السماح القانوني الشهري",
+      amountIqd: -monthlyExemption,
     },
     {
-      id: "annual-exemption",
-      label: "طرح السماح القانوني السنوي",
-      amountIqd: -annualExemption,
+      id: "taxable",
+      label: "الدخل الشهري الخاضع للضريبة",
+      amountIqd: monthlyTaxableBase,
     },
     {
-      id: "taxable-annual",
-      label: "الدخل السنوي الخاضع للضريبة",
-      amountIqd: taxableAnnual,
-    },
-    {
-      id: "annual-tax",
-      label: "ضريبة الدخل السنوية (شرائح 3%/5%/10%/15%)",
-      amountIqd: annualTax,
-    },
-    {
-      id: "monthly-tax",
-      label: "ضريبة الدخل الشهرية",
+      id: "tax",
+      label: "ضريبة الدخل الشهرية (شرائح 3%/5%/10%/15%)",
       amountIqd: taxMonthly,
     },
   );
@@ -221,8 +213,9 @@ export function calculateDeductions(input: {
     annualTaxIqd: annualTax,
     annualExemptionIqd: annualExemption,
     taxableAnnualIqd: taxableAnnual,
-    taxableAllowancesMonthlyIqd: taxableAllowancesMonthly,
-    exemptAllowancesMonthlyIqd: exemptAllowancesMonthly,
+    // المخصصات تُصرف كاملة ولا تدخل وعاء الاستقطاع المباشر الشائع
+    taxableAllowancesMonthlyIqd: 0,
+    exemptAllowancesMonthlyIqd: allowances,
     taxSteps,
     lines,
     notes,
