@@ -301,3 +301,9 @@
 .choice-block[data-tone="family"] .choice-option[data-active="true"] {
   background: #7a5c4a;
 }
+
+/* تبويبات النتائج: إخفاء اللوحات غير النشطة حتى لا تغطي الأزرار على الموبايل */
+[data-slot="tabs-content"][hidden],
+[data-slot="tabs-content"][data-hidden] {
+  display: none !important;
+}

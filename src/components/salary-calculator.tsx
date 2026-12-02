@@ -115,9 +115,11 @@ function NumberStepper({
   suffix?: string;
 }) {
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <Label className="text-base text-[color:var(--ink)]">{label}</Label>
+    <div className="relative z-10 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label className="max-w-[70%] text-base leading-6 text-[color:var(--ink)]">
+          {label}
+        </Label>
         <span className="rounded-full bg-[color:var(--leaf-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--leaf)]">
           {formatIqd(value)}
           {suffix ? ` ${suffix}` : ""}
@@ -128,7 +130,7 @@ function NumberStepper({
           type="button"
           variant="outline"
           size="icon"
-          className="h-12 w-12 shrink-0 rounded-xl border-[color:var(--line)] text-xl"
+          className="pointer-events-auto relative z-20 h-12 w-12 shrink-0 rounded-xl border-[color:var(--line)] text-xl"
           onClick={() => onChange(Math.max(min, value - 1))}
           aria-label={`إنقاص ${label}`}
         >
@@ -143,13 +145,13 @@ function NumberStepper({
             const next = Array.isArray(v) ? v[0] : v;
             if (typeof next === "number") onChange(next);
           }}
-          className="flex-1"
+          className="pointer-events-auto relative z-20 flex-1"
         />
         <Button
           type="button"
           variant="outline"
           size="icon"
-          className="h-12 w-12 shrink-0 rounded-xl border-[color:var(--line)] text-xl"
+          className="pointer-events-auto relative z-20 h-12 w-12 shrink-0 rounded-xl border-[color:var(--line)] text-xl"
           onClick={() => onChange(Math.min(max, value + 1))}
           aria-label={`زيادة ${label}`}
         >
@@ -846,8 +848,8 @@ export function SalaryCalculator() {
           </h2>
         </div>
 
-        <Tabs defaultValue="now" className="w-full">
-          <TabsList className="mb-5 grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-4">
+        <Tabs defaultValue="now" className="relative z-0 w-full gap-4">
+          <TabsList className="relative z-20 mb-2 grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-4">
             {(
               [
                 ["now", "راتبي الكلي"],
@@ -859,7 +861,7 @@ export function SalaryCalculator() {
               <TabsTrigger
                 key={value}
                 value={value}
-                className="rounded-xl border border-[color:var(--line)] bg-white/80 py-3 text-sm data-[state=active]:border-[color:var(--leaf)] data-[state=active]:bg-[color:var(--leaf)] data-[state=active]:text-white sm:text-base"
+                className="pointer-events-auto h-auto min-h-12 rounded-xl border border-[color:var(--line)] bg-white px-2 py-3 text-center text-sm leading-5 whitespace-normal data-active:border-[color:var(--leaf)] data-active:bg-[color:var(--leaf)] data-active:text-white sm:text-base"
               >
                 {label}
               </TabsTrigger>
