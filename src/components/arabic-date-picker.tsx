@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { PressableOption } from "@/components/pressable-option";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -195,13 +196,13 @@ export function ArabicDatePicker({
         <p className="text-sm leading-7 text-[color:var(--ink-soft)]">{helper}</p>
       ) : null}
 
-      <button
-        type="button"
+      <PressableOption
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        active={open}
+        onSelect={() => setOpen((v) => !v)}
         className={cn(
-          "group flex h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 text-right transition",
+          "group flex h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 text-right transition touch-manipulation",
           "border-[color:var(--line)] bg-white shadow-[0_10px_30px_rgba(15,92,69,0.06)]",
           "hover:border-[color:var(--leaf)] hover:shadow-[0_14px_36px_rgba(15,92,69,0.1)]",
           open && "border-[color:var(--leaf)] ring-2 ring-[color:var(--leaf)]/20",
@@ -223,7 +224,7 @@ export function ArabicDatePicker({
         <span className="text-xs font-semibold text-[color:var(--river)]">
           {open ? "إغلاق" : "فتح"}
         </span>
-      </button>
+      </PressableOption>
 
       {open ? (
         <div
@@ -305,15 +306,15 @@ export function ArabicDatePicker({
               const disabled = !cell.inMonth || future;
               const pulsing = selected && pulseDay === cell.day;
               return (
-                <button
+                <PressableOption
                   key={`${cell.year}-${cell.month}-${cell.day}-${idx}`}
-                  type="button"
                   disabled={disabled}
-                  onClick={() =>
-                    !disabled && selectDate(cell.year, cell.month, cell.day)
+                  active={selected}
+                  onSelect={() =>
+                    selectDate(cell.year, cell.month, cell.day)
                   }
                   className={cn(
-                    "relative flex h-10 items-center justify-center rounded-xl text-sm font-semibold transition",
+                    "relative flex h-10 items-center justify-center rounded-xl text-sm font-semibold transition touch-manipulation",
                     cell.inMonth && !future
                       ? "text-[color:var(--ink)] hover:bg-[color:var(--leaf-soft)]"
                       : "cursor-default text-[color:var(--line)]",
@@ -324,7 +325,7 @@ export function ArabicDatePicker({
                   )}
                 >
                   {cell.day}
-                </button>
+                </PressableOption>
               );
             })}
           </div>

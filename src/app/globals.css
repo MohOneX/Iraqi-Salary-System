@@ -256,6 +256,16 @@
   flex-shrink: 0;
 }
 
+/* Avoid accidental activation while the finger is still scrolling */
+button,
+[role="button"],
+[data-slot="tabs-trigger"],
+[data-slot="button"] {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .choice-option {
   border-radius: 0.75rem;
   border: 1px solid #d5ddd8;
@@ -266,6 +276,7 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
     box-shadow 0.15s ease;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { PressableOption } from "@/components/pressable-option";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -126,16 +127,13 @@ function NumberStepper({
         </span>
       </div>
       <div className="flex items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="pointer-events-auto relative z-20 h-12 w-12 shrink-0 rounded-xl border-[color:var(--line)] text-xl"
-          onClick={() => onChange(Math.max(min, value - 1))}
+        <PressableOption
           aria-label={`إنقاص ${label}`}
+          onSelect={() => onChange(Math.max(min, value - 1))}
+          className="pointer-events-auto relative z-20 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line)] bg-white text-xl touch-manipulation"
         >
           −
-        </Button>
+        </PressableOption>
         <Slider
           min={min}
           max={max}
@@ -147,16 +145,13 @@ function NumberStepper({
           }}
           className="pointer-events-auto relative z-20 flex-1"
         />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="pointer-events-auto relative z-20 h-12 w-12 shrink-0 rounded-xl border-[color:var(--line)] text-xl"
-          onClick={() => onChange(Math.min(max, value + 1))}
+        <PressableOption
           aria-label={`زيادة ${label}`}
+          onSelect={() => onChange(Math.min(max, value + 1))}
+          className="pointer-events-auto relative z-20 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line)] bg-white text-xl touch-manipulation"
         >
           +
-        </Button>
+        </PressableOption>
       </div>
     </div>
   );
@@ -213,20 +208,14 @@ function ChoiceGrid<T extends string>({
         {options.map((opt) => {
           const active = value === opt.id;
           return (
-            <button
+            <PressableOption
               key={opt.id}
-              type="button"
-              aria-pressed={active}
-              data-active={active ? "true" : "false"}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                onChange(opt.id);
-              }}
-              onClick={() => onChange(opt.id)}
+              active={active}
+              onSelect={() => onChange(opt.id)}
               className="choice-option pointer-events-auto relative z-20 touch-manipulation"
             >
               {opt.nameAr}
-            </button>
+            </PressableOption>
           );
         })}
       </div>
@@ -502,14 +491,9 @@ export function SalaryCalculator() {
         </div>
 
         <div className="relative z-20 mb-6 grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            aria-pressed={entryMode === "appointment"}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              setEntryMode("appointment");
-            }}
-            onClick={() => setEntryMode("appointment")}
+          <PressableOption
+            active={entryMode === "appointment"}
+            onSelect={() => setEntryMode("appointment")}
             className={`pointer-events-auto cursor-pointer touch-manipulation rounded-xl px-4 py-4 text-base font-semibold transition ${
               entryMode === "appointment"
                 ? "bg-[color:var(--leaf)] text-white"
@@ -520,15 +504,10 @@ export function SalaryCalculator() {
             <span className="mt-1 block text-xs font-normal opacity-90">
               التطبيق يحسب درجتك وراتبك الآن
             </span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={entryMode === "manual"}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              setEntryMode("manual");
-            }}
-            onClick={() => setEntryMode("manual")}
+          </PressableOption>
+          <PressableOption
+            active={entryMode === "manual"}
+            onSelect={() => setEntryMode("manual")}
             className={`pointer-events-auto cursor-pointer touch-manipulation rounded-xl px-4 py-4 text-base font-semibold transition ${
               entryMode === "manual"
                 ? "bg-[color:var(--leaf)] text-white"
@@ -539,7 +518,7 @@ export function SalaryCalculator() {
             <span className="mt-1 block text-xs font-normal opacity-90">
               أدخلها يدوياً من أمر التعيين
             </span>
-          </button>
+          </PressableOption>
         </div>
 
         <div className="space-y-6">
@@ -600,15 +579,10 @@ export function SalaryCalculator() {
                   {SALARY_SCALE.map((g) => {
                     const active = grade === g.id;
                     return (
-                      <button
+                      <PressableOption
                         key={g.id}
-                        type="button"
-                        aria-pressed={active}
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          setGrade(g.id);
-                        }}
-                        onClick={() => setGrade(g.id)}
+                        active={active}
+                        onSelect={() => setGrade(g.id)}
                         className={`pointer-events-auto cursor-pointer touch-manipulation rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                           active
                             ? "border-[color:var(--leaf)] bg-[color:var(--leaf)] text-white shadow-md"
@@ -616,7 +590,7 @@ export function SalaryCalculator() {
                         }`}
                       >
                         الدرجة {g.nameAr}
-                      </button>
+                      </PressableOption>
                     );
                   })}
                 </div>
@@ -807,22 +781,20 @@ export function SalaryCalculator() {
                 <span>الحالة الاجتماعية والإعالة</span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  data-active={!married ? "true" : "false"}
-                  onClick={() => setMarried(false)}
-                  className="choice-option"
+                <PressableOption
+                  active={!married}
+                  onSelect={() => setMarried(false)}
+                  className="choice-option touch-manipulation"
                 >
                   أعزب / غير مستحق إعالة
-                </button>
-                <button
-                  type="button"
-                  data-active={married ? "true" : "false"}
-                  onClick={() => setMarried(true)}
-                  className="choice-option"
+                </PressableOption>
+                <PressableOption
+                  active={married}
+                  onSelect={() => setMarried(true)}
+                  className="choice-option touch-manipulation"
                 >
                   متزوج / مستحق إعالة
-                </button>
+                </PressableOption>
               </div>
               <NumberStepper
                 label="عدد الأطفال المستحقين (حتى 4)"
@@ -1026,32 +998,28 @@ export function SalaryCalculator() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant={leaveOption === "five" ? "default" : "outline"}
-                className={`h-auto rounded-xl py-4 text-base ${
+              <PressableOption
+                active={leaveOption === "five"}
+                onSelect={() => setLeaveOption("five")}
+                className={`h-auto rounded-xl border px-4 py-4 text-base font-semibold touch-manipulation ${
                   leaveOption === "five"
-                    ? "bg-[color:var(--leaf)] hover:bg-[color:var(--leaf)]"
-                    : "border-[color:var(--line)]"
+                    ? "border-transparent bg-[color:var(--leaf)] text-white"
+                    : "border-[color:var(--line)] bg-white text-[color:var(--ink)]"
                 }`}
-                onClick={() => setLeaveOption("five")}
               >
                 5 سنوات براتب اسمي كامل
-              </Button>
-              <Button
-                type="button"
-                variant={
-                  leaveOption === "five_plus_renewal" ? "default" : "outline"
-                }
-                className={`h-auto rounded-xl py-4 text-base ${
+              </PressableOption>
+              <PressableOption
+                active={leaveOption === "five_plus_renewal"}
+                onSelect={() => setLeaveOption("five_plus_renewal")}
+                className={`h-auto rounded-xl border px-4 py-4 text-base font-semibold touch-manipulation ${
                   leaveOption === "five_plus_renewal"
-                    ? "bg-[color:var(--leaf)] hover:bg-[color:var(--leaf)]"
-                    : "border-[color:var(--line)]"
+                    ? "border-transparent bg-[color:var(--leaf)] text-white"
+                    : "border-[color:var(--line)] bg-white text-[color:var(--ink)]"
                 }`}
-                onClick={() => setLeaveOption("five_plus_renewal")}
               >
                 5 سنوات + تجديد بنصف الراتب
-              </Button>
+              </PressableOption>
             </div>
 
             {!leave.eligible ? (

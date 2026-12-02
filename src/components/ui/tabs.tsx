@@ -1,8 +1,11 @@
 "use client"
 
+import { useRef } from "react"
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+
+const MOVE_THRESHOLD_PX = 12
 
 function Tabs({
   className,
@@ -52,16 +55,58 @@ function TabsList({
   )
 }
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+function TabsTrigger({
+  className,
+  onClick,
+  onPointerDown,
+  onPointerMove,
+  onPointerCancel,
+  ...props
+}: TabsPrimitive.Tab.Props) {
+  const origin = useRef<{ x: number; y: number } | null>(null)
+  const cancelled = useRef(false)
+
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex h-auto min-h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-2 text-sm font-medium whitespace-normal text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex h-auto min-h-10 flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-2 text-sm font-medium whitespace-normal text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
         "data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground",
         className
       )}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return
+        origin.current = { x: event.clientX, y: event.clientY }
+        cancelled.current = false
+        onPointerDown?.(event)
+      }}
+      onPointerMove={(event) => {
+        if (origin.current && !cancelled.current) {
+          const dx = Math.abs(event.clientX - origin.current.x)
+          const dy = Math.abs(event.clientY - origin.current.y)
+          if (dx > MOVE_THRESHOLD_PX || dy > MOVE_THRESHOLD_PX) {
+            cancelled.current = true
+          }
+        }
+        onPointerMove?.(event)
+      }}
+      onPointerCancel={(event) => {
+        cancelled.current = true
+        origin.current = null
+        onPointerCancel?.(event)
+      }}
+      onClick={(event) => {
+        if (cancelled.current) {
+          event.preventDefault()
+          event.stopPropagation()
+          cancelled.current = false
+          origin.current = null
+          return
+        }
+        origin.current = null
+        onClick?.(event)
+      }}
       {...props}
     />
   )
