@@ -1,44 +1,70 @@
-# Iraqi Salary System (راتبي)
+# نظام الرواتب العراقي — راتبي
 
-Arabic web app for estimating Iraqi civil-service salaries: nominal pay from appointment date or grade, allowances, automatic retirement and income-tax deductions, thanks-letter acceleration, career timeline, pension estimate, and five-year leave scenarios.
+<p align="center">
+  <img src="docs/ratibi-preview.png" alt="واجهة تطبيق راتبي — حاسبة راتب الموظف العراقي" width="100%" />
+</p>
 
-Live demo: [https://ratibi.apps.grok.bot](https://ratibi.apps.grok.bot)
+<p align="center">
+  <strong>حاسبة تفاعلية لتقدير راتب موظفي الدولة والقطاع العام في العراق</strong><br/>
+  من تاريخ التعيين والمخصصات حتى صافي الراتب والتقاعد وإجازة الخمس سنوات
+</p>
 
-## Features
+<p align="center">
+  <a href="https://ratibi.apps.grok.bot">تجربة مباشرة</a>
+  ·
+  <a href="LICENSE">رخصة MIT</a>
+</p>
 
-- Grade and salary from **appointment date + certificate** (or manual grade entry)
-- **Total pay with allowances** by ministry (certificate, position, location, hazard, engineering, university, dependents, education flat allowance, and more)
-- **Thanks letters** that accelerate increment/promotion estimates (PM = 6 months seniority; minister/delegate = 1 month, capped at 3 months/year per Discipline Law art. 21)
-- Automatic **retirement stoppages (10%)** and **income tax**, with net salary
-- Shareable results card with next grade/rank timeline
-- Future projection, pension estimate, and five-year leave scenarios
+---
 
-## Legal sources (reference)
+## نظرة عامة
 
-- Civil servant salaries Law No. 22 of 2008 (Cabinet Resolution 400 of 2015)
-- Unified Retirement Law No. 9 of 2014 (amended by Law No. 26 of 2019)
-- Discipline of State Employees Law No. 14 of 1991 (art. 21 — thanks letters)
-- Income Tax Law No. 113 of 1982 and direct-deduction Instructions No. 1 of 2007
-- Long-term leave rules (five years at full nominal salary, renewable once at half)
+**راتبي** تطبيق ويب عربي يساعد الموظف على تقدير راتبه وفق سلم رواتب موظفي الدولة (قانون رقم 22 لسنة 2008)، مع احتساب المخصصات والاستقطاعات التلقائية (توقيفات تقاعدية وضريبة دخل)، وعرض مسار الدرجة والمرتبة بشكل واضح وقابل للمشاركة.
 
-Scale figures were checked against published tables and common public references. Any newer salary-scale project that is not yet enacted is not applied here.
+> النتائج تقديرية لأغراض التوضيح والتخطيط، ولا تغني عن قرارات الدائرة المختصة أو هيئة التقاعد الوطنية.
 
-## Run locally
+## أبرز المزايا
+
+- حساب الدرجة والراتب من **تاريخ التعيين والشهادة**، أو بإدخال الدرجة والمرتبة يدوياً
+- احتساب **المخصصات** حسب الوزارة والوظيفة (شهادة، منصب، موقع جغرافي، خطورة، هندسية، جامعية، إعالة، مخصص تربية مقطوع، وغيرها)
+- أثر **كتب الشكر والتقدير** على تسريع العلاوة والترفيع (تقديري)
+- استقطاع تلقائي لـ **التوقيفات التقاعدية (10%)** و**ضريبة الدخل**، مع عرض **صافي الراتب**
+- كشف نتائج قابل للمشاركة مع **مسار الدرجة والمرتبة**
+- إسقاط الراتب بعد سنوات، تقدير الراتب التقاعدي، وسيناريوهات **إجازة الخمس سنوات**
+- تقويم عربي تفاعلي لتاريخ التعيين وتاريخ الميلاد
+
+## المصادر القانونية المعتمدة
+
+- قانون رواتب موظفي الدولة والقطاع العام رقم **22 لسنة 2008** المعدّل (قرار مجلس الوزراء 400 لسنة 2015)
+- قانون التقاعد الموحد رقم **9 لسنة 2014** المعدّل بالقانون رقم 26 لسنة 2019
+- قانون انضباط موظفي الدولة والقطاع العام رقم **14 لسنة 1991** (المادة 21 — كتب الشكر والقدم)
+- قانون ضريبة الدخل رقم **113 لسنة 1982** وتعليمات الاستقطاع المباشر رقم 1 لسنة 2007
+- أحكام الإجازة الطويلة (خمس سنوات براتب اسمي كامل، قابلة للتجديد مرة واحدة بنصف الراتب)
+
+تم التحقق من أرقام السلم مقابل الجداول المنشورة والمراجع الشائعة. أي مشروع سلم رواتب جديد لم يُقرّ بعد لا يُطبَّق في هذا الإصدار.
+
+## التشغيل محلياً
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open the URL shown in the terminal (this project uses port `3847`).
+ثم افتح العنوان الذي يظهر في الطرفية (المنفذ الافتراضي للمشروع: `3847`).
 
-## Important notes
+| الأمر | الوظيفة |
+| --- | --- |
+| `npm run dev` | تشغيل بيئة التطوير |
+| `npm run build` | بناء نسخة الإنتاج |
+| `npm start` | تشغيل النسخة المبنية |
 
-- Totals include selected allowances; future projections estimate increments and promotions on the nominal scale.
-- Thanks letters speed grade/rank estimates in appointment mode; they are not added to pensionable service years.
-- Future promotion is an estimate and assumes eligibility and available grades.
-- Pension figures are estimates and do not replace National Pension Authority decisions.
+## ملاحظات مهمة
 
-## License
+- الراتب الكلي يشمل المخصصات المختارة؛ الإسقاط المستقبلي يعتمد الراتب الاسمي مع تقدير العلاوة والترفيع.
+- كتب الشكر تسرّع تقدير الدرجة/المرتبة في وضع تاريخ التعيين، ولا تُضاف إلى سنوات الخدمة التقاعدية.
+- الترفيع في الإسقاط المستقبلي تقديري ويفترض استحقاق المدة وتوفر الدرجة الأعلى.
+- الاحتساب التقاعدي والضريبي أداة تقدير؛ راجع دائماً الجهة الرسمية المختصة.
 
-MIT — see [LICENSE](LICENSE).
+## الرخصة
+
+هذا المشروع منشور بموجب رخصة **MIT** — انظر ملف [LICENSE](LICENSE).
