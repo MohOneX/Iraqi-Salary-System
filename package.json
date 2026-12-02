@@ -1,7 +1,9 @@
 {
-  "name": "ratibi",
+  "name": "iraqi-salary-system",
   "version": "0.1.0",
   "private": true,
+  "description": "Iraqi Salary System — Arabic civil-service salary calculator (راتبي)",
+  "license": "MIT",
   "scripts": {
     "dev": "next dev --port 3847",
     "build": "next build",
