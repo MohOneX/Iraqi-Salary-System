@@ -412,16 +412,6 @@ export function SalaryShareCard({
           </div>
         </div>
 
-        <footer className="space-y-2 border-t border-[color:var(--line)] bg-white/70 px-5 py-4 text-xs leading-6 text-[color:var(--ink-soft)] sm:px-7">
-          <p>
-            الاستقطاعات تلقائية: توقيفات تقاعدية 10% (المادة 17 — قانون التقاعد
-            الموحد) وضريبة دخل وفق تعليمات الاستقطاع المباشر بعد السماح القانوني
-            وإعفاء 30% من المخصصات.
-          </p>
-          {timeline.notes.map((note) => (
-            <p key={note}>{note}</p>
-          ))}
-        </footer>
       </article>
     </div>
   );

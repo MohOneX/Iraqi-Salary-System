@@ -554,7 +554,6 @@ export function SalaryCalculator() {
             <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--sand)]/80 p-4">
               <ArabicDatePicker
                 label="تاريخ التعيين"
-                helper="اختر يوم التعيين من التقويم التفاعلي — يمكن القفز مباشرة للشهر والسنة."
                 year={hireYear}
                 month={hireMonth}
                 day={hireDay}
@@ -657,7 +656,6 @@ export function SalaryCalculator() {
           <div className="space-y-4 rounded-2xl border border-[color:var(--line)] bg-[color:var(--sand)]/80 p-4">
             <ArabicDatePicker
               label="تاريخ الميلاد"
-              helper="يُحسب عمرك تلقائياً من التاريخ المختار."
               trailingBadge={
                 birthAge.valid ? `العمر: ${formatIqd(age)} سنة` : "العمر: —"
               }
@@ -901,29 +899,6 @@ export function SalaryCalculator() {
               timeline={careerTimeline}
               ministryName={ministry.nameAr}
             />
-
-            <ul className="space-y-2 rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 text-sm leading-7 text-[color:var(--ink-soft)]">
-              {deductions.notes.map((note) => (
-                <li key={note} className="flex gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--river)]" />
-                  <span>{note}</span>
-                </li>
-              ))}
-              {allowances.notes.map((note) => (
-                <li key={note} className="flex gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--gold)]" />
-                  <span>{note}</span>
-                </li>
-              ))}
-              {entryMode === "appointment"
-                ? appointment.notes.map((note) => (
-                    <li key={note} className="flex gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--leaf)]" />
-                      <span>{note}</span>
-                    </li>
-                  ))
-                : null}
-            </ul>
           </TabsContent>
 
           <TabsContent value="future" className="space-y-5">
@@ -1172,46 +1147,6 @@ export function SalaryCalculator() {
         ) : null}
       </section>
 
-      <section className="rounded-[1.75rem] border border-dashed border-[color:var(--line)] bg-[color:var(--sand)]/70 p-5 text-sm leading-7 text-[color:var(--ink-soft)] sm:p-7">
-        <h2 className="mb-3 text-lg font-bold text-[color:var(--ink)]">
-          المصادر القانونية
-        </h2>
-        <ul className="space-y-2">
-          <li>• {LEGAL_NOTES.salaryLaw}</li>
-          <li>• {LEGAL_NOTES.retirementLaw}</li>
-          <li>
-            • التوقيفات التقاعدية 10% من الراتب الوظيفي يتحملها الموظف — المادة
-            17 من قانون التقاعد الموحد
-          </li>
-          <li>
-            • ضريبة الدخل: قانون 113 لسنة 1982 وتعليمات الاستقطاع المباشر رقم 1
-            لسنة 2007 (سماحات + شرائح 3%/5%/10%/15% + إعفاء مخصصات حتى 30% من
-            الراتب للقطاع العام)
-          </li>
-          <li>• {LEGAL_NOTES.leaveLaw}</li>
-          <li>
-            • مخصصات الشهادة/المنصب/الموقع/الخطورة العامة والإعالة: المواد 10–14
-            و16 من قانون 22 لسنة 2008
-          </li>
-          <li>
-            • خطورة المهن الصحية: قرار مجلس الوزراء 61 لسنة 2019 (80%) وموافقة
-            معلنة 2023 برفعها إلى 100% للتمريض والمهن الصحية
-          </li>
-          <li>• المخصصات الهندسية: قرار مجلس الوزراء 233 لسنة 2008</li>
-          <li>
-            • مخصص تربية مقطوع 300 ألف: تعديل قانون وزارة التربية لسنة 2025
-          </li>
-          <li>
-            • كهرباء: تعديلات مخصصات الخطورة 2025 (فنيون حتى 75% / إداريون حتى
-            70%)
-          </li>
-          <li>
-            • كتب الشكر: رئيس الوزراء = 6 أشهر قدماً؛ الوزير/من يخوله = شهر
-            (سقف 3 أشهر/سنة) — المادة 21 من قانون الانضباط رقم 14 لسنة 1991
-            وإعمامات الأمانة العامة/المالية
-          </li>
-        </ul>
-      </section>
     </div>
   );
 }
